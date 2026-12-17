@@ -1,0 +1,5 @@
+# Trigger interactive Commitizen menu on plain `git commit` in an interactive terminal
+# Skip when message is already supplied (-m), merge, squash, or amend
+if [ -z "$2" ] && [ -t 1 ] && [ -z "$CZ_RUNNING" ]; then
+  exec < /dev/tty && CZ_RUNNING=1 pnpm exec cz --hook || true
+fi

@@ -1,0 +1,40 @@
+{
+  "name": "everyone-agent",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "prepare": "husky",
+    "dev:shared": "pnpm --filter @everyone-agent/shared dev",
+    "dev:server": "pnpm --filter @everyone-agent/server start:dev",
+    "dev:client": "pnpm --filter @everyone-agent/client dev",
+    "build:shared": "pnpm --filter @everyone-agent/shared build",
+    "build:server": "pnpm --filter @everyone-agent/server build",
+    "build:client": "pnpm --filter @everyone-agent/client build",
+    "build": "pnpm build:shared && pnpm build:server && pnpm build:client",
+    "db:migrate": "pnpm --filter @everyone-agent/server db:migrate",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "commit": "cz"
+  },
+  "config": {
+    "commitizen": {
+      "path": "node_modules/cz-git"
+    }
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "^10.0.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "commitizen": "^6.1.0",
+    "cz-git": "^1.14.1",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,mts,cts,vue,json,yaml,yml}": [
+      "eslint --fix"
+    ]
+  }
+}
