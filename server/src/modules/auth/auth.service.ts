@@ -1,4 +1,4 @@
-import type { AuthTokensResponse, LoginDto, RefreshTokenDto, RegisterDto, UserProfile, UserRole } from '@everyone-agent/shared'
+import type { AuthTokensResponse, LoginDto, RefreshTokenDto, RegisterDto, UserProfile } from '@everyone-agent/shared'
 import type { AuthConfig } from '../../config'
 import { randomUUID } from 'node:crypto'
 import {
@@ -10,25 +10,16 @@ import {
 import { HttpStatus, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
-import { BusinessException } from '../../common'
-import { PostgresService } from '../../infrastructure/database'
-import { hashPassword, sha256Hex, verifyPassword } from './password.util'
-
-interface UserRow {
-  id: string
-  email: string
-  password_hash: string
-  display_name: string
-  role: UserRole
-  tenant_id: string
-}
-
-interface RefreshTokenRow {
-  id: string
-  user_id: string
-  expires_at: Date
-  revoked_at: Date | null
-}
+import { InjectRepository } from '@nestjs/typeorm'
+import { IsNull, Repository } from 'typeorm'
+import {
+  BusinessException,
+  hashPassword,
+  sha256Hex,
+  verifyPassword,
+} from '../../common'
+import { RefreshTokenEntity } from '../users/entities/refresh-token.entity'
+import { UserEntity } from '../users/entities/user.entity'
 
 interface RefreshJwtPayload {
   sub: string
@@ -41,7 +32,10 @@ export class AuthService {
   private readonly authCfg: AuthConfig
 
   constructor(
-    private readonly pg: PostgresService,
+    @InjectRepository(UserEntity)
+    private readonly userRepo: Repository<UserEntity>,
+    @InjectRepository(RefreshTokenEntity)
+    private readonly refreshTokenRepo: Repository<RefreshTokenEntity>,
     private readonly jwtService: JwtService,
     configService: ConfigService,
   ) {
@@ -50,12 +44,12 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<AuthTokensResponse> {
     const email = dto.email.trim().toLowerCase()
-    const existing = await this.pg.query<{ id: string }>(
-      'SELECT id FROM users WHERE email = $1 LIMIT 1',
-      [email],
-    )
+    const existing = await this.userRepo.findOne({
+      where: { email },
+      select: { id: true },
+    })
 
-    if (existing.rowCount && existing.rowCount > 0) {
+    if (existing) {
       throw new BusinessException({
         code: ErrorCode.CONFLICT,
         message: '该邮箱已被注册',
@@ -63,38 +57,25 @@ export class AuthService {
       })
     }
 
-    const userId = `usr_${randomUUID()}`
-    const passwordHash = await hashPassword(dto.password)
+    const user = this.userRepo.create({
+      id: `usr_${randomUUID()}`,
+      email,
+      passwordHash: await hashPassword(dto.password),
+      displayName: dto.displayName.trim(),
+      role: UserRoleEnum.USER,
+      tenantId: 'default',
+    })
 
-    const { rows } = await this.pg.query<UserRow>(
-      `INSERT INTO users (id, email, password_hash, display_name, role, tenant_id)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, email, password_hash, display_name, role, tenant_id`,
-      [
-        userId,
-        email,
-        passwordHash,
-        dto.displayName.trim(),
-        UserRoleEnum.USER,
-        'default',
-      ],
-    )
-
-    const user = rows[0]!
-    return this.issueTokenPair(user)
+    const saved = await this.userRepo.save(user)
+    return this.issueTokenPair(saved)
   }
 
   async login(dto: LoginDto): Promise<AuthTokensResponse> {
     const email = dto.email.trim().toLowerCase()
-    const { rows } = await this.pg.query<UserRow>(
-      `SELECT id, email, password_hash, display_name, role, tenant_id
-       FROM users
-       WHERE email = $1
-       LIMIT 1`,
-      [email],
-    )
+    const user = await this.userRepo.findOne({
+      where: { email },
+    })
 
-    const user = rows[0]
     if (!user) {
       throw new BusinessException({
         code: ErrorCode.UNAUTHORIZED,
@@ -103,7 +84,7 @@ export class AuthService {
       })
     }
 
-    const ok = await verifyPassword(dto.password, user.password_hash)
+    const ok = await verifyPassword(dto.password, user.passwordHash)
     if (!ok) {
       throw new BusinessException({
         code: ErrorCode.UNAUTHORIZED,
@@ -135,19 +116,14 @@ export class AuthService {
     }
 
     const tokenHash = sha256Hex(dto.refreshToken)
-    const { rows: tokenRows } = await this.pg.query<RefreshTokenRow>(
-      `SELECT id, user_id, expires_at, revoked_at
-       FROM refresh_tokens
-       WHERE token_hash = $1
-       LIMIT 1`,
-      [tokenHash],
-    )
+    const storedToken = await this.refreshTokenRepo.findOne({
+      where: { tokenHash },
+    })
 
-    const storedToken = tokenRows[0]
     if (
       !storedToken
-      || storedToken.revoked_at !== null
-      || new Date(storedToken.expires_at).getTime() <= Date.now()
+      || storedToken.revokedAt !== null
+      || storedToken.expiresAt.getTime() <= Date.now()
     ) {
       throw new BusinessException({
         code: ErrorCode.UNAUTHORIZED,
@@ -156,21 +132,18 @@ export class AuthService {
       })
     }
 
-    // Rotate refresh token: revoke old token immediately
-    await this.pg.query(
-      'UPDATE refresh_tokens SET revoked_at = NOW() WHERE id = $1',
-      [storedToken.id],
+    // 轮换刷新令牌：立即吊销旧令牌
+    await this.refreshTokenRepo.update(
+      { id: storedToken.id },
+      {
+        revokedAt: new Date(),
+      },
     )
 
-    const { rows: userRows } = await this.pg.query<UserRow>(
-      `SELECT id, email, password_hash, display_name, role, tenant_id
-       FROM users
-       WHERE id = $1
-       LIMIT 1`,
-      [storedToken.user_id],
-    )
+    const user = await this.userRepo.findOne({
+      where: { id: storedToken.userId },
+    })
 
-    const user = userRows[0]
     if (!user) {
       throw new BusinessException({
         code: ErrorCode.UNAUTHORIZED,
@@ -185,24 +158,23 @@ export class AuthService {
   async logout(refreshToken?: string): Promise<{ loggedOut: true }> {
     if (refreshToken) {
       const tokenHash = sha256Hex(refreshToken)
-      await this.pg.query(
-        'UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL',
-        [tokenHash],
+      await this.refreshTokenRepo.update(
+        {
+          tokenHash,
+          revokedAt: IsNull(),
+        },
+        {
+          revokedAt: new Date(),
+        },
       )
     }
     return { loggedOut: true }
   }
 
   async getProfile(userId: string): Promise<UserProfile> {
-    const { rows } = await this.pg.query<UserRow>(
-      `SELECT id, email, password_hash, display_name, role, tenant_id
-       FROM users
-       WHERE id = $1
-       LIMIT 1`,
-      [userId],
-    )
-
-    const user = rows[0]
+    const user = await this.userRepo.findOne({
+      where: { id: userId },
+    })
     if (!user) {
       throw new BusinessException({
         code: ErrorCode.NOT_FOUND,
@@ -210,21 +182,20 @@ export class AuthService {
         httpStatus: HttpStatus.NOT_FOUND,
       })
     }
-
     return this.toProfile(user)
   }
 
-  private toProfile(row: UserRow): UserProfile {
+  private toProfile(user: UserEntity): UserProfile {
     return {
-      id: row.id,
-      email: row.email,
-      displayName: row.display_name,
-      role: row.role,
-      tenantId: row.tenant_id,
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      role: user.role,
+      tenantId: user.tenantId,
     }
   }
 
-  private async issueTokenPair(user: UserRow): Promise<AuthTokensResponse> {
+  private async issueTokenPair(user: UserEntity): Promise<AuthTokensResponse> {
     const tokenId = `rt_${randomUUID()}`
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -232,9 +203,9 @@ export class AuthService {
         {
           sub: user.id,
           email: user.email,
-          displayName: user.display_name,
+          displayName: user.displayName,
           role: user.role,
-          tenantId: user.tenant_id,
+          tenantId: user.tenantId,
           type: 'access',
         },
         {
@@ -255,17 +226,14 @@ export class AuthService {
       ),
     ])
 
-    const expiresAt = new Date(Date.now() + this.authCfg.refreshTtlSec * 1000)
-    await this.pg.query(
-      `INSERT INTO refresh_tokens (id, user_id, token_hash, expires_at)
-       VALUES ($1, $2, $3, $4)`,
-      [
-        tokenId,
-        user.id,
-        sha256Hex(refreshToken),
-        expiresAt,
-      ],
-    )
+    const record = this.refreshTokenRepo.create({
+      id: tokenId,
+      userId: user.id,
+      tokenHash: sha256Hex(refreshToken),
+      expiresAt: new Date(Date.now() + this.authCfg.refreshTtlSec * 1000),
+      revokedAt: null,
+    })
+    await this.refreshTokenRepo.save(record)
 
     return {
       accessToken,

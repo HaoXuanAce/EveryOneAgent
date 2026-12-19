@@ -26,5 +26,17 @@
     "json",
     "jsonc",
     "yaml"
-  ]
+  ],
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "*.code-workspace, .browserslist*, .circleci*, .commitlint*, .cspell*, .cursor*, .cz-config.js, .czrc, .editorconfig, .eslint*, .gitattributes, .github*, .gitignore, .gitlab*, .gitmojirc.json, .huskyrc*, .lintstagedrc*, .markdownlint*, .node-version, .nodemon*, .npm*, .nvmrc, .pnpm*, .prettier*, .releaserc*, .sentry*, .simple-git-hooks*, .stylelint*, .swcrc, .tool-versions, .versionrc*, .vscode*, biome.json*, build.config.*, bun.lock, bun.lockb, bunfig.toml, commitlint*, components.json, cspell*, cz.config.*, eslint*, lefthook.*, lerna*, lint-staged*, nest-cli.*, nodemon*, npm-shrinkwrap.json, nx.*, package-lock.json, pm2.*, pnpm*, prettier*, release.config.*, renovate*, rolldown.config.*, rollup.config.*, rspack*, sentry.*.config.ts, simple-git-hooks*, stylelint*, taze.config.*, tsdown.config.*, tsup.config.*, turbo*, typedoc*, vercel*, webpack*, workspace.json, yarn*",
+    "vite.config.*": "*.env, .codecov, .cssnanorc*, .env.*, .envrc, .htmlnanorc*, .lighthouserc.*, .mocha*, .postcssrc*, .terserrc*, api-extractor.json, ava.config.*, babel.config.*, components.json, contentlayer.config.*, cssnano.config.*, cypress.*, env.d.ts, formkit.config.*, formulate.config.*, history.type.ts, htmlnanorc.*, i18n.config.*, jasmine.*, jest.config.*, jsconfig.*, karma*, lighthouserc.*, mdsvex.config.js, next.config.*, nuxt.config.*, playwright.config.*, postcss.config.*, puppeteer.config.*, rspack.config.*, sanity.config.*, shadcn.config.*, svelte.config.*, svgo.config.*, tailwind.config.*, tsconfig.*, tsdoc.*, uno.config.*, unocss.config.*, vitest.config.*, vuetify.config.*, webpack.config.*, windi.config.*",
+    "tsconfig.json": "tsconfig.*.json, *.tsbuildinfo",
+    ".env": "*.env, .env.*, .envrc, env.d.ts",
+    "dockerfile*": "*dockerfile*, .dockerignore, compose.*, docker-compose.*",
+    "readme*": "authors, backers*, changelog*, citation*, code_of_conduct*, codeowners, contributing*, contributors, copying*, credits, governance.md, history.md, license*, maintainers, readme*, security.md, sponsors*",
+    "*.ts": "${capture}.js, ${capture}.d.ts, ${capture}.d.ts.map, ${capture}.spec.ts, ${capture}.test.ts",
+    "*.vue": "${capture}.*.ts, ${capture}.*.js, ${capture}.story.vue, ${capture}.spec.ts, ${capture}.test.ts"
+  }
 }

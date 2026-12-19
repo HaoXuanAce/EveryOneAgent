@@ -12,7 +12,7 @@ import { ConfigService } from '@nestjs/config'
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator'
-import { BusinessException } from '../exceptions/business.exception'
+import { BusinessException } from '../filters/business.exception'
 
 interface AccessTokenPayload {
   sub: string
@@ -75,7 +75,7 @@ export class JwtAuthGuard implements CanActivate {
         email: payload.email,
         displayName: payload.displayName,
         role: payload.role,
-        tenantId: payload.tenantId ?? 'default',
+        tenantId: payload.tenantId,
       }
       return true
     }

@@ -1,6 +1,6 @@
 import type { UserRole } from '@everyone-agent/shared'
 import type { ExecutionContext } from '@nestjs/common'
-import type { TracedRequest } from '../middlewares/request-id.middleware'
+import type { TracedRequest } from '../middleware/request-id.middleware'
 import { createParamDecorator } from '@nestjs/common'
 
 export interface AuthUser {

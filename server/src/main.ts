@@ -3,7 +3,7 @@ import { REQUEST_ID_HEADER } from '@everyone-agent/shared'
 import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { AppModule } from './app.module'
-import { AppLogger } from './infrastructure/logger'
+import { AppLogger } from './common'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {

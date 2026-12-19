@@ -3,11 +3,11 @@ export {
   ErrorCode,
   type ErrorCodeValue,
 } from './constants/error-codes.js'
-
 export {
   LAST_EVENT_ID_HEADER,
   REQUEST_ID_HEADER,
 } from './constants/headers.js'
+
 // Enums
 export {
   USER_ROLES,
@@ -16,15 +16,15 @@ export {
   UserRoleSchema,
 } from './enums/rbac.enum.js'
 
-export {
-  type ApprovalDecisionAction,
-  ApprovalDecisionActionSchema,
-  type ApprovalDecisionItem,
-  ApprovalDecisionItemSchema,
-  type ResumeInterruptDto,
-  ResumeInterruptDtoSchema,
-} from './schemas/approval.schema.js'
 // Zod v4 DTO Schemas
+export {
+  ApproveResumeDecisionSchema,
+  EditResumeDecisionSchema,
+  InterruptResumeDecisionSchema,
+  RejectResumeDecisionSchema,
+  ResumeInterruptDtoSchema,
+  SelectResumeDecisionSchema,
+} from './schemas/approval.schema.js'
 export {
   type AuthTokensResponse,
   AuthTokensResponseSchema,
@@ -37,7 +37,6 @@ export {
   type UserProfile,
   UserProfileSchema,
 } from './schemas/auth.schema.js'
-
 export {
   type ChatAttachmentDto,
   ChatAttachmentDtoSchema,
@@ -53,25 +52,7 @@ export {
   type UpdateConversationDto,
   UpdateConversationDtoSchema,
 } from './schemas/chat.schema.js'
-export { type ForkThreadDto, ForkThreadDtoSchema } from './schemas/fork.schema.js'
-// Shared Protocol & API Types
-export type {
-  ApiErrorResponse,
-  ApiResponse,
-  ErrorDetail,
-} from './types/api.types.js'
-export {
-  SseDeltaEventSchema,
-  SseDoneEventSchema,
-  SseErrorEventSchema,
-  type SseEventFrame,
-  SseEventFrameSchema,
-  SseInterruptEventSchema,
-  SseMetaEventSchema,
-  SseNodeProgressEventSchema,
-  SseReasoningDeltaEventSchema,
-  SseReasoningDoneEventSchema,
-  SseToolEndEventSchema,
-  SseToolStartEventSchema,
-  SseUiCardEventSchema,
-} from './types/sse.types.js'
+export { ForkCheckpointDtoSchema } from './schemas/fork.schema.js'
+
+// Shared Protocol & Common Types (split by domain)
+export * from './types/index.js'

@@ -11,8 +11,8 @@ import type {
 } from '@/types/chat'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { apiJson } from '@/core/http/auth-fetch'
-import { streamChatCompletion } from '@/services/chatStream'
+import { apiJson } from '@/utils/request'
+import { streamSseRequest } from '@/utils/stream'
 
 export const AVAILABLE_MODELS: ModelOption[] = [
   {
@@ -89,9 +89,7 @@ export const useChatStore = defineStore(
 
     const currentModel = computed<ModelOption>(() => {
       const modelId = activeConversation.value?.modelId || selectedModelId.value
-      return (
-        AVAILABLE_MODELS.find(m => m.id === modelId) ?? AVAILABLE_MODELS[0]!
-      )
+      return AVAILABLE_MODELS.find(m => m.id === modelId)!
     })
 
     const sortedConversations = computed<ChatConversation[]>(() => {
@@ -107,9 +105,7 @@ export const useChatStore = defineStore(
 
     function applyTheme(mode: ThemeMode) {
       theme.value = mode
-      if (typeof document !== 'undefined') {
-        document.documentElement.classList.toggle('dark', mode === 'dark')
-      }
+      document.documentElement.classList.toggle('dark', mode === 'dark')
     }
 
     function toggleTheme() {
@@ -335,15 +331,24 @@ export const useChatStore = defineStore(
       const targetMsg = conversation.messages[conversation.messages.length - 1]!
 
       try {
-        await streamChatCompletion({
-          threadId: isNewConversation || conversation.id.startsWith('temp_')
-            ? undefined
-            : conversation.id,
-          prompt,
+        const threadId = isNewConversation || conversation.id.startsWith('temp_')
+          ? undefined
+          : conversation.id
+
+        const body: Record<string, unknown> = {
+          content: prompt,
           modelId: conversation.modelId,
           webSearch: webSearchEnabled.value,
           deepThink: deepThinkEnabled.value,
           attachments,
+        }
+        if (threadId) {
+          body.threadId = threadId
+        }
+
+        await streamSseRequest({
+          url: '/api/chat/stream',
+          body,
           signal: controller.signal,
           onEvent(event) {
             if (event.type === 'meta') {
@@ -360,30 +365,29 @@ export const useChatStore = defineStore(
               }
             }
             else if (event.type === 'reasoning_delta') {
-              targetMsg.reasoning = (targetMsg.reasoning || '') + event.content
+              targetMsg.reasoning += event.chunk
             }
             else if (event.type === 'reasoning_done') {
               targetMsg.reasoningDurationMs = event.durationMs
             }
             else if (event.type === 'tool_start') {
-              targetMsg.toolCalls = targetMsg.toolCalls || []
-              targetMsg.toolCalls.push({
-                id: event.id,
+              targetMsg.toolCalls!.push({
+                id: event.toolCallId,
                 name: event.name,
                 status: 'running',
-                summary: event.summary,
+                summary: event.label,
               })
             }
             else if (event.type === 'tool_end') {
-              const call = targetMsg.toolCalls?.find(t => t.id === event.id)
+              const call = targetMsg.toolCalls?.find(t => t.id === event.toolCallId)
               if (call) {
-                call.status = event.status ?? 'done'
+                call.status = event.status
                 if (event.summary)
                   call.summary = event.summary
               }
             }
-            else if (event.type === 'delta') {
-              targetMsg.content += event.content
+            else if (event.type === 'token') {
+              targetMsg.content += event.chunk
             }
             else if (event.type === 'error') {
               targetMsg.content

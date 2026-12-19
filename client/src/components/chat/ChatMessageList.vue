@@ -46,7 +46,7 @@ watch(
 watch(
   () => props.messages.length,
   (newLen, oldLen) => {
-    if (newLen > (oldLen ?? 0)) {
+    if (newLen > oldLen) {
       isNearBottom.value = true
       nextTick(() => scrollToBottom(true))
     }

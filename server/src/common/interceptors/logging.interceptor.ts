@@ -1,7 +1,7 @@
 import type { NestInterceptor } from '@nestjs/common'
 import type { Response } from 'express'
 import type { Observable } from 'rxjs'
-import type { TracedRequest } from '../middlewares/request-id.middleware'
+import type { TracedRequest } from '../middleware/request-id.middleware'
 import {
   CallHandler,
   ExecutionContext,
@@ -26,7 +26,7 @@ export class LoggingInterceptor implements NestInterceptor {
     const startedAt = Date.now()
 
     const method = request.method
-    const path = request.originalUrl || request.url
+    const path = request.originalUrl
     const ip = request.ip
 
     return next.handle().pipe(

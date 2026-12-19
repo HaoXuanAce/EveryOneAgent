@@ -5,7 +5,7 @@ import {
 } from '@everyone-agent/shared'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { apiJson } from '@/core/http/auth-fetch'
+import { apiJson } from '@/utils/request'
 
 export const useAuthStore = defineStore(
   'auth',

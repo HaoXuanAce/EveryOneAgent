@@ -1,4 +1,4 @@
-import type { SseEventFrame } from '@everyone-agent/shared'
+import type { SseEvent } from '@everyone-agent/shared'
 
 export type MessageRole = 'user' | 'assistant' | 'system'
 
@@ -50,4 +50,4 @@ export interface ModelOption {
 
 export type ThemeMode = 'light' | 'dark'
 
-export type StreamChunkEvent = SseEventFrame
+export type StreamChunkEvent = SseEvent

@@ -5,6 +5,7 @@ import {
 
 } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
+import { AgentModule } from './agent'
 import { CommonModule, RequestIdMiddleware } from './common'
 import {
   appConfig,
@@ -14,13 +15,12 @@ import {
   redisConfig,
   validateEnv,
 } from './config'
-import { DatabaseModule } from './infrastructure/database'
-import { LoggerModule } from './infrastructure/logger'
-import { RedisModule } from './infrastructure/redis'
-import { LangGraphModule } from './langgraph'
+import { AiInfraModule } from './infra/ai'
+import { DatabaseModule } from './infra/database'
+import { RedisModule } from './infra/redis'
 import { AuthModule } from './modules/auth'
 import { ChatModule } from './modules/chat'
-import { ConversationModule } from './modules/conversation'
+import { ThreadsModule } from './modules/threads'
 
 @Module({
   imports: [
@@ -28,6 +28,10 @@ import { ConversationModule } from './modules/conversation'
       isGlobal: true,
       cache: true,
       expandVariables: true,
+      envFilePath: [
+        `.env.${process.env.NODE_ENV}.local`,
+        `.env.${process.env.NODE_ENV}`,
+      ],
       load: [
         appConfig,
         databaseConfig,
@@ -37,13 +41,13 @@ import { ConversationModule } from './modules/conversation'
       ],
       validate: validateEnv,
     }),
-    LoggerModule,
+    CommonModule,
     DatabaseModule,
     RedisModule,
-    CommonModule,
+    AiInfraModule,
+    AgentModule,
     AuthModule,
-    LangGraphModule,
-    ConversationModule,
+    ThreadsModule,
     ChatModule,
   ],
   controllers: [],

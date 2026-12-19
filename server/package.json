@@ -7,11 +7,11 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "db:migrate": "ts-node -r tsconfig-paths/register migrations/setup-langgraph-tables.ts",
-    "start": "nest start",
-    "start:dev": "nest start --watch",
-    "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main"
+    "dev": "NODE_ENV=development nest start --watch",
+    "start": "NODE_ENV=development nest start",
+    "start:dev": "NODE_ENV=development nest start --watch",
+    "start:debug": "NODE_ENV=development nest start --debug --watch",
+    "start:prod": "NODE_ENV=production node dist/main"
   },
   "dependencies": {
     "@everyone-agent/shared": "workspace:*",
@@ -24,11 +24,13 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/typeorm": "^12.0.3",
     "dotenv": "^18.0.10",
     "ioredis": "^6.2.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "typeorm": "^1.1.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

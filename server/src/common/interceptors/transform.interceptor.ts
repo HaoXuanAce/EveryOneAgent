@@ -2,7 +2,7 @@ import type { ApiResponse } from '@everyone-agent/shared'
 import type { NestInterceptor } from '@nestjs/common'
 import type { Response } from 'express'
 import type { Observable } from 'rxjs'
-import type { TracedRequest } from '../middlewares/request-id.middleware'
+import type { TracedRequest } from '../middleware/request-id.middleware'
 import { ErrorCode } from '@everyone-agent/shared'
 import {
   CallHandler,
@@ -14,7 +14,6 @@ import {
 import { Reflector } from '@nestjs/core'
 import { map } from 'rxjs'
 import { SKIP_TRANSFORM_KEY } from '../decorators/skip-transform.decorator'
-import { RequestContext } from '../utils/request-context'
 
 @Injectable()
 export class TransformInterceptor<T> implements NestInterceptor<
@@ -53,7 +52,7 @@ export class TransformInterceptor<T> implements NestInterceptor<
           code: ErrorCode.OK,
           message: 'success',
           data: (data ?? null) as T,
-          requestId: RequestContext.getRequestId() ?? request.requestId ?? '',
+          requestId: request.requestId,
           timestamp: new Date().toISOString(),
         }
       }),

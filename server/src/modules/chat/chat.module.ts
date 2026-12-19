@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common'
-import { LangGraphModule } from '../../langgraph'
-import { ConversationModule } from '../conversation'
+import { AgentModule } from '../../agent'
+import { ThreadsModule } from '../threads'
 import { ChatController } from './chat.controller'
+import { ChatService } from './chat.service'
+import { SseStreamAdapter } from './sse-stream.adapter'
 
 @Module({
-  imports: [LangGraphModule, ConversationModule],
+  imports: [AgentModule, ThreadsModule],
   controllers: [ChatController],
+  providers: [SseStreamAdapter, ChatService],
 })
 export class ChatModule {}

@@ -14,11 +14,14 @@
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.cjs.json && node -e \"const fs=require('node:fs');fs.writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'}))\"",
-    "dev": "tsc -p tsconfig.json --watch"
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build:esm": "tsc -p tsconfig.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json',JSON.stringify({type:'commonjs'}))\"",
+    "build": "pnpm clean && pnpm build:esm && pnpm build:cjs",
+    "dev": "node scripts/dev.mjs"
   },
   "dependencies": {
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.7.3"

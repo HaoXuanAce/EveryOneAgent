@@ -8,7 +8,7 @@ import {
   Injectable,
 
 } from '@nestjs/common'
-import { BusinessException } from '../exceptions/business.exception'
+import { BusinessException } from '../filters/business.exception'
 import { isZodDtoClass } from './zod-dto'
 
 /**
@@ -46,7 +46,7 @@ export class ZodValidationPipe implements PipeTransform {
 
     throw new BusinessException({
       code: ErrorCode.VALIDATION_FAILED,
-      message: details[0]?.reason ?? 'Validation failed',
+      message: details[0]!.reason,
       httpStatus: HttpStatus.BAD_REQUEST,
       details,
     })

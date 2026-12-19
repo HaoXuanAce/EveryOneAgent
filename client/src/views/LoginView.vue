@@ -31,7 +31,7 @@ async function handleSubmit() {
       password: password.value,
     })
     if (!parsed.success) {
-      errorMessage.value = parsed.error.issues[0]?.message ?? '请检查输入'
+      errorMessage.value = parsed.error.issues[0]!.message
       return
     }
 
@@ -57,7 +57,7 @@ async function handleSubmit() {
       displayName: displayName.value,
     })
     if (!parsed.success) {
-      errorMessage.value = parsed.error.issues[0]?.message ?? '请检查输入'
+      errorMessage.value = parsed.error.issues[0]!.message
       return
     }
 

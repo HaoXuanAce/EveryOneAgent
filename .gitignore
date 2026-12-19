@@ -4,26 +4,48 @@ node_modules/
 
 # Build outputs
 dist/
+dist-ssr/
 build/
+coverage/
 *.tsbuildinfo
 
-# Logs
+# Logs & runtime
 logs/
 *.log
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Temp
+.temp/
+.tmp/
 
 # Environment files
 .env
 .env.local
 .env.*.local
+*.local
 
 # OS & Editors
 .DS_Store
 .idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
 .vscode/*
 !.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
 !.vscode/extensions.json
 *.suo
 *.ntvs*
