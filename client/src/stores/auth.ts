@@ -1,11 +1,14 @@
-import type { AuthTokensResponse, LoginDto, RegisterDto, UserProfile, UserRole } from '@everyone-agent/shared'
-import {
-
-  UserRoleEnum,
+import type {
+  AuthTokens,
+  Login,
+  Register,
+  UserProfile,
+  UserRole,
 } from '@everyone-agent/shared'
+import { UserRoleEnum } from '@everyone-agent/shared'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { apiJson } from '@/utils/request'
+import { getMeApi, loginApi, logoutApi, refreshTokenApi, registerApi } from '@/api/auth'
 
 export const useAuthStore = defineStore(
   'auth',
@@ -21,7 +24,7 @@ export const useAuthStore = defineStore(
       () => Boolean(accessToken.value && refreshToken.value),
     )
 
-    function setSession(data: AuthTokensResponse) {
+    function setSession(data: AuthTokens) {
       accessToken.value = data.accessToken
       refreshToken.value = data.refreshToken
       user.value = data.user
@@ -34,28 +37,22 @@ export const useAuthStore = defineStore(
     }
 
     function hasRole(...roles: UserRole[]): boolean {
-      if (!user.value)
+      if (!user.value) {
         return false
-      if (user.value.role === UserRoleEnum.ADMIN)
+      }
+      if (user.value.role === UserRoleEnum.ADMIN) {
         return true
+      }
       return roles.includes(user.value.role)
     }
 
-    async function login(dto: LoginDto): Promise<void> {
-      const data = await apiJson<AuthTokensResponse>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(dto),
-        skipAuth: true,
-      })
+    async function login(dto: Login): Promise<void> {
+      const data = await loginApi(dto)
       setSession(data)
     }
 
-    async function register(dto: RegisterDto): Promise<void> {
-      const data = await apiJson<AuthTokensResponse>('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(dto),
-        skipAuth: true,
-      })
+    async function register(dto: Register): Promise<void> {
+      const data = await registerApi(dto)
       setSession(data)
     }
 
@@ -71,11 +68,7 @@ export const useAuthStore = defineStore(
 
       refreshInFlight = (async () => {
         try {
-          const data = await apiJson<AuthTokensResponse>('/api/auth/refresh', {
-            method: 'POST',
-            body: JSON.stringify({ refreshToken: refreshToken.value }),
-            skipAuth: true,
-          })
+          const data = await refreshTokenApi({ refreshToken: refreshToken.value! })
           setSession(data)
           return true
         }
@@ -92,10 +85,11 @@ export const useAuthStore = defineStore(
     }
 
     async function fetchMe(): Promise<UserProfile | null> {
-      if (!accessToken.value)
+      if (!accessToken.value) {
         return null
+      }
       try {
-        const profile = await apiJson<UserProfile>('/api/auth/me')
+        const profile = await getMeApi()
         user.value = profile
         return profile
       }
@@ -108,10 +102,7 @@ export const useAuthStore = defineStore(
       const currentRefresh = refreshToken.value
       try {
         if (accessToken.value) {
-          await apiJson('/api/auth/logout', {
-            method: 'POST',
-            body: JSON.stringify({ refreshToken: currentRefresh }),
-          })
+          await logoutApi({ refreshToken: currentRefresh })
         }
       }
       catch {

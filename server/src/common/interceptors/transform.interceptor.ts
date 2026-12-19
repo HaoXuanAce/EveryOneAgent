@@ -4,13 +4,7 @@ import type { Response } from 'express'
 import type { Observable } from 'rxjs'
 import type { TracedRequest } from '../middleware/request-id.middleware'
 import { ErrorCode } from '@everyone-agent/shared'
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-
-  StreamableFile,
-} from '@nestjs/common'
+import { CallHandler, ExecutionContext, Injectable, StreamableFile } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { map } from 'rxjs'
 import { SKIP_TRANSFORM_KEY } from '../decorators/skip-transform.decorator'

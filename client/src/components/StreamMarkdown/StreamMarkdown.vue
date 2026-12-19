@@ -1,3 +1,64 @@
+<template>
+  <div class="chatgpt-markdown w-full min-w-0 text-foreground">
+    <div
+      v-for="(block, idx) in blocks"
+      :key="idx"
+      v-memo="[
+        block.raw,
+        block.kind === 'code' ? copiedIndex === idx : false,
+        block.kind === 'mermaid' ? block.isClosed : true,
+      ]"
+    >
+      <!-- 1. Mermaid 流程图块（带未闭合保护与 SVG 缓存） -->
+      <MermaidBlock
+        v-if="block.kind === 'mermaid'"
+        :code="block.code"
+        :is-closed="block.isClosed"
+      />
+
+      <!-- 2. 高亮代码块（highlight.js github-dark + 一键复制） -->
+      <div
+        v-else-if="block.kind === 'code'"
+        class="my-4 w-full overflow-hidden rounded-xl border border-border bg-zinc-950 text-zinc-100"
+      >
+        <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-400">
+          <span class="font-mono lowercase">{{ block.lang }}</span>
+          <button
+            type="button"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+            @click="copyCodeBlock(block.code, idx)"
+          >
+            <CheckIcon v-if="copiedIndex === idx" class="size-3.5 text-emerald-400" />
+            <CopyIcon v-else class="size-3.5" />
+            <span>{{ copiedIndex === idx ? '已复制' : '复制代码' }}</span>
+          </button>
+        </div>
+        <pre class="overflow-x-auto p-4 text-[13.5px] leading-relaxed"><code class="hljs font-mono" v-html="block.highlightedHtml" /></pre>
+      </div>
+
+      <!-- 3. 宽表格横向滚动容器 -->
+      <div
+        v-else-if="block.kind === 'table'"
+        class="my-3 w-full overflow-x-auto"
+        v-html="block.html"
+      />
+
+      <!-- 4. 常规 Markdown 块（v-memo 冻结已完成块，杜绝闪烁） -->
+      <div
+        v-else
+        v-html="block.html"
+      />
+    </div>
+
+    <!-- 流式生成期间的打字机闪烁光标 -->
+    <span
+      v-if="streaming"
+      aria-hidden="true"
+      class="ml-0.5 inline-block animate-pulse align-baseline font-mono text-foreground"
+    >▍</span>
+  </div>
+</template>
+
 <script setup lang="ts">
 import type { Token, Tokens } from 'marked'
 import { CheckIcon, CopyIcon } from '@lucide/vue'
@@ -105,8 +166,9 @@ type ParsedBlock
 const copiedIndex = ref<number | null>(null)
 
 const blocks = computed<ParsedBlock[]>(() => {
-  if (!content)
+  if (!content) {
     return []
+  }
 
   const rawTokens = markedInstance.lexer(content)
   const nonSpaceTokens = rawTokens.filter(t => t.type !== 'space')
@@ -167,68 +229,7 @@ async function copyCodeBlock(code: string, idx: number) {
     }, 1500)
   }
   catch {
-    // ignore clipboard errors
+  // ignore clipboard errors
   }
 }
 </script>
-
-<template>
-  <div class="chatgpt-markdown w-full min-w-0 text-foreground">
-    <div
-      v-for="(block, idx) in blocks"
-      :key="idx"
-      v-memo="[
-        block.raw,
-        block.kind === 'code' ? copiedIndex === idx : false,
-        block.kind === 'mermaid' ? block.isClosed : true,
-      ]"
-    >
-      <!-- 1. Mermaid 流程图块（带未闭合保护与 SVG 缓存） -->
-      <MermaidBlock
-        v-if="block.kind === 'mermaid'"
-        :code="block.code"
-        :is-closed="block.isClosed"
-      />
-
-      <!-- 2. 高亮代码块（highlight.js github-dark + 一键复制） -->
-      <div
-        v-else-if="block.kind === 'code'"
-        class="my-4 w-full overflow-hidden rounded-xl border border-border bg-zinc-950 text-zinc-100"
-      >
-        <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-400">
-          <span class="font-mono lowercase">{{ block.lang }}</span>
-          <button
-            type="button"
-            class="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-0.5 text-xs text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-            @click="copyCodeBlock(block.code, idx)"
-          >
-            <CheckIcon v-if="copiedIndex === idx" class="size-3.5 text-emerald-400" />
-            <CopyIcon v-else class="size-3.5" />
-            <span>{{ copiedIndex === idx ? '已复制' : '复制代码' }}</span>
-          </button>
-        </div>
-        <pre class="overflow-x-auto p-4 text-[13.5px] leading-relaxed"><code class="hljs font-mono" v-html="block.highlightedHtml" /></pre>
-      </div>
-
-      <!-- 3. 宽表格横向滚动容器 -->
-      <div
-        v-else-if="block.kind === 'table'"
-        class="my-3 w-full overflow-x-auto"
-        v-html="block.html"
-      />
-
-      <!-- 4. 常规 Markdown 块（v-memo 冻结已完成块，杜绝闪烁） -->
-      <div
-        v-else
-        v-html="block.html"
-      />
-    </div>
-
-    <!-- 流式生成期间的打字机闪烁光标 -->
-    <span
-      v-if="streaming"
-      aria-hidden="true"
-      class="ml-0.5 inline-block animate-pulse align-baseline font-mono text-foreground"
-    >▍</span>
-  </div>
-</template>

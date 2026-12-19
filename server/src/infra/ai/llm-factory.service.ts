@@ -6,7 +6,6 @@ import { ConfigService } from '@nestjs/config'
 import { BusinessException } from '../../common'
 
 export interface CreateChatModelOptions {
-  modelId?: string
   temperature?: number
   streaming?: boolean
 }
@@ -31,28 +30,22 @@ export class LlmFactoryService {
     if (!this.cfg.apiKey) {
       throw new BusinessException({
         code: ErrorCode.LLM_PROVIDER_ERROR,
-        message: '后端未配置 OPENAI_API_KEY，请在 server/.env 中填入真实模型密钥',
+        message: '后端未配置 OPENAI_API_KEY，请在 server/.env.development.local 中填入 DeepSeek API Key',
         httpStatus: HttpStatus.SERVICE_UNAVAILABLE,
       })
     }
 
-    const modelName = options.modelId ?? this.cfg.defaultModel
-    const isReasoningModel = /^o[134]/i.test(modelName)
-
     return new ChatOpenAI({
       apiKey: this.cfg.apiKey,
-      model: modelName,
+      model: this.cfg.defaultModel,
       streaming: options.streaming ?? true,
+      useResponsesApi: false,
       timeout: this.cfg.timeoutMs,
       maxRetries: this.cfg.maxRetries,
-      ...(isReasoningModel
-        ? {}
-        : { temperature: options.temperature ?? 0.7 }),
-      ...(this.cfg.baseUrl
-        ? {
-            configuration: { baseURL: this.cfg.baseUrl },
-          }
-        : {}),
+      temperature: options.temperature ?? 0.7,
+      configuration: {
+        baseURL: this.cfg.baseUrl,
+      },
     })
   }
 }

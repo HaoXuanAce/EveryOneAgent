@@ -26,9 +26,6 @@ export class ThreadEntity {
   @Column({ type: 'text' })
   title!: string
 
-  @Column({ name: 'model_id', type: 'text', default: 'gpt-4o' })
-  modelId!: string
-
   @Column({ type: 'boolean', default: false })
   pinned!: boolean
 

@@ -1,0 +1,13 @@
+{
+  "watch": [
+    "src",
+    "../packages/shared/dist/cjs"
+  ],
+  "ext": "ts,js,json",
+  "ignore": [
+    "src/**/*.spec.ts",
+    "dist"
+  ],
+  "delay": 200,
+  "exec": "NODE_ENV=development nest start"
+}

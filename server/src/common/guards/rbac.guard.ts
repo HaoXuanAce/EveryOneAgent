@@ -1,16 +1,8 @@
 import type { UserRole } from '@everyone-agent/shared'
 import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator'
-import {
-  ErrorCode,
-
-  UserRoleEnum,
-} from '@everyone-agent/shared'
-import {
-
-  HttpStatus,
-  Injectable,
-} from '@nestjs/common'
+import { ErrorCode, UserRoleEnum } from '@everyone-agent/shared'
+import { HttpStatus, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { ROLES_KEY } from '../decorators/roles.decorator'
 import { BusinessException } from '../filters/business.exception'
@@ -20,8 +12,9 @@ export class RbacGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    if (context.getType() !== 'http')
+    if (context.getType() !== 'http') {
       return true
+    }
 
     const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(
       ROLES_KEY,
@@ -31,8 +24,9 @@ export class RbacGuard implements CanActivate {
       ],
     )
 
-    if (!requiredRoles || requiredRoles.length === 0)
+    if (!requiredRoles || requiredRoles.length === 0) {
       return true
+    }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
     const user = request.user

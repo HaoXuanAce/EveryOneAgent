@@ -1,20 +1,16 @@
 import type { BaseMessage } from '@langchain/core/messages'
-import {
-  AIMessage,
-
-  HumanMessage,
-  SystemMessage,
-  ToolMessage,
-} from '@langchain/core/messages'
+import { AIMessage, HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages'
 
 function extractMessageText(message: BaseMessage): string {
-  if (typeof message.content === 'string')
+  if (typeof message.content === 'string') {
     return message.content
+  }
   if (Array.isArray(message.content)) {
     return message.content
       .map((block) => {
-        if (typeof block === 'string')
+        if (typeof block === 'string') {
           return block
+        }
         if (typeof block === 'object' && block !== null && 'text' in block) {
           return String((block as { text?: unknown }).text ?? '')
         }
@@ -59,8 +55,9 @@ export function trimMessagesAtomically(
   maxTokens: number,
 ): BaseMessage[] {
   const nonSystemMessages = messages.filter(m => !SystemMessage.isInstance(m))
-  if (nonSystemMessages.length === 0)
+  if (nonSystemMessages.length === 0) {
     return []
+  }
 
   const groups: BaseMessage[][] = []
   let i = 0

@@ -2,19 +2,8 @@ import type { ApiErrorResponse, ErrorCodeValue, ErrorDetail } from '@everyone-ag
 import type { ExceptionFilter } from '@nestjs/common'
 import type { Response } from 'express'
 import type { TracedRequest } from '../middleware/request-id.middleware'
-import {
-
-  ErrorCode,
-
-} from '@everyone-agent/shared'
-import {
-  ArgumentsHost,
-  Catch,
-
-  HttpException,
-  HttpStatus,
-  Logger,
-} from '@nestjs/common'
+import { ErrorCode } from '@everyone-agent/shared'
+import { ArgumentsHost, Catch, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import { BusinessException } from './business.exception'
 
 const HTTP_STATUS_TO_ERROR_CODE: Record<number, ErrorCodeValue> = {
@@ -51,7 +40,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const requestId = request.requestId
     let httpStatus: number = HttpStatus.INTERNAL_SERVER_ERROR
     let code: ErrorCodeValue = ErrorCode.INTERNAL_ERROR
-    let message = 'Internal server error'
+    let message = '服务器内部错误'
     let details: ErrorDetail[] | undefined
 
     if (exception instanceof BusinessException) {
@@ -87,7 +76,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     else if (exception instanceof Error) {
       message
         = process.env.NODE_ENV === 'production'
-          ? 'Internal server error'
+          ? '服务器内部错误'
           : exception.message
     }
 

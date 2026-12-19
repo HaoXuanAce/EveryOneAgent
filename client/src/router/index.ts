@@ -7,18 +7,18 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/views/login/index.vue'),
       meta: { public: true },
     },
     {
       path: '/',
       name: 'home',
-      component: () => import('@/views/HomeView.vue'),
+      component: () => import('@/views/home/index.vue'),
     },
     {
       path: '/c/:id',
       name: 'conversation',
-      component: () => import('@/views/HomeView.vue'),
+      component: () => import('@/views/home/index.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

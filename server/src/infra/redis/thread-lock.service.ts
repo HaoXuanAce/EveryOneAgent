@@ -65,14 +65,15 @@ export class ThreadLockService {
     const renewIntervalMs = Math.max(1000, Math.floor(ttlMs / 3))
 
     const watchdog = setInterval(() => {
-      if (released)
+      if (released) {
         return
+      }
 
       void this.redisService.client
         .eval(RENEW_LUA_SCRIPT, 1, key, token, String(ttlMs))
         .catch((err: unknown) => {
           this.logger.warn(
-            `Failed to renew thread lock ${key}: ${err instanceof Error
+            `会话锁续期失败 (${key}): ${err instanceof Error
               ? err.message
               : String(err)}`,
           )
@@ -82,8 +83,9 @@ export class ThreadLockService {
     watchdog.unref()
 
     const release = async (): Promise<void> => {
-      if (released)
+      if (released) {
         return
+      }
       released = true
       clearInterval(watchdog)
 
@@ -92,7 +94,7 @@ export class ThreadLockService {
       }
       catch (err) {
         this.logger.warn(
-          `Failed to release thread lock ${key}: ${err instanceof Error
+          `会话锁释放失败 (${key}): ${err instanceof Error
             ? err.message
             : String(err)}`,
         )

@@ -11,7 +11,7 @@ export interface ZodDtoStatic<TSchema extends z.ZodType = z.ZodType> {
  * 配合全局 ZodValidationPipe 自动完成请求体/查询参数校验与类型推断。
  *
  * @example
- * export class SendChatDto extends createZodDto(SendChatMessageDtoSchema) {}
+ * export class SendChatDto extends createZodDto(SendChatMessageSchema) {}
  */
 export function createZodDto<TSchema extends z.ZodType>(
   schema: TSchema,

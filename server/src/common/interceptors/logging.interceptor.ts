@@ -2,13 +2,7 @@ import type { NestInterceptor } from '@nestjs/common'
 import type { Response } from 'express'
 import type { Observable } from 'rxjs'
 import type { TracedRequest } from '../middleware/request-id.middleware'
-import {
-  CallHandler,
-  ExecutionContext,
-  Injectable,
-  Logger,
-
-} from '@nestjs/common'
+import { CallHandler, ExecutionContext, Injectable, Logger } from '@nestjs/common'
 import { tap } from 'rxjs'
 
 @Injectable()

@@ -1,4 +1,5 @@
 import antfu from '@antfu/eslint-config'
+import betterTailwindcss from 'eslint-plugin-better-tailwindcss'
 
 export default antfu(
   {
@@ -19,6 +20,18 @@ export default antfu(
     ],
   },
   {
+    rules: {
+      'antfu/curly': 'off',
+      'antfu/if-newline': 'off',
+      'curly': ['error', 'all'],
+      'style/brace-style': [
+        'error',
+        'stroustrup',
+        { allowSingleLine: false },
+      ],
+    },
+  },
+  {
     files: ['server/**/*.ts'],
     rules: {
       // NestJS DI relies on runtime class imports for emitDecoratorMetadata
@@ -27,9 +40,34 @@ export default antfu(
     },
   },
   {
+    files: ['client/**/*.vue', 'client/**/*.ts'],
+    plugins: {
+      'better-tailwindcss': betterTailwindcss,
+    },
+    settings: {
+      'better-tailwindcss': {
+        cwd: 'client',
+        entryPoint: 'src/style.css',
+        callees: ['cn', 'cva'],
+      },
+    },
+    rules: {
+      'better-tailwindcss/enforce-consistent-class-order': 'error',
+      'better-tailwindcss/no-unnecessary-whitespace': 'error',
+      'better-tailwindcss/no-duplicate-classes': 'error',
+      'better-tailwindcss/no-conflicting-classes': 'error',
+    },
+  },
+  {
     files: ['client/**/*.vue'],
     rules: {
       'vue/no-v-html': 'off',
+      'vue/block-order': [
+        'error',
+        {
+          order: ['template', 'script', 'style'],
+        },
+      ],
     },
   },
 )

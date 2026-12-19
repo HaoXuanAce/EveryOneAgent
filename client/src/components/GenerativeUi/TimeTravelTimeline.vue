@@ -1,81 +1,3 @@
-<script setup lang="ts">
-import type { CheckpointItem } from '@everyone-agent/shared'
-import type { UiActionEvent } from '@/types/agent-ui'
-import {
-  CheckCircle2Icon,
-  GitForkIcon,
-  HistoryIcon,
-  LoaderCircleIcon,
-} from '@lucide/vue'
-import { ref } from 'vue'
-
-const props = withDefaults(
-  defineProps<{
-    blockId: string
-    threadId: string
-    checkpoints: CheckpointItem[]
-    submittingCheckpointId?: string | null
-    lastForkedCheckpointId?: string | null
-    errorMessage?: string
-  }>(),
-  {
-    submittingCheckpointId: null,
-    lastForkedCheckpointId: null,
-  },
-)
-
-const emit = defineEmits<{
-  action: [event: UiActionEvent]
-}>()
-
-const expandedCheckpointId = ref<string | null>(null)
-const patchAmount = ref('')
-const forkReason = ref('')
-
-function toggleForkEditor(item: CheckpointItem) {
-  if (!item.forkable || props.submittingCheckpointId)
-    return
-
-  if (expandedCheckpointId.value === item.checkpointId) {
-    expandedCheckpointId.value = null
-    return
-  }
-
-  expandedCheckpointId.value = item.checkpointId
-  patchAmount.value = ''
-  forkReason.value = ''
-}
-
-function submitFork(item: CheckpointItem) {
-  if (props.submittingCheckpointId)
-    return
-
-  const patchValues: Record<string, unknown> = {}
-  if (patchAmount.value.trim()) {
-    const parsedNum = Number(patchAmount.value.trim())
-    patchValues.approvedAmount = Number.isNaN(parsedNum)
-      ? patchAmount.value.trim()
-      : parsedNum
-  }
-
-  emit('action', {
-    type: 'fork_checkpoint',
-    blockId: props.blockId,
-    threadId: props.threadId,
-    checkpointId: item.checkpointId,
-    asNode: item.node,
-    ...(Object.keys(patchValues).length > 0
-      ? { patchValues }
-      : {}),
-    ...(forkReason.value.trim()
-      ? {
-          reason: forkReason.value.trim(),
-        }
-      : {}),
-  })
-}
-</script>
-
 <template>
   <div class="my-3 w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xs">
     <div class="mb-3 flex items-center justify-between gap-2">
@@ -105,7 +27,7 @@ function submitFork(item: CheckpointItem) {
       >
         <!-- Timeline Dot -->
         <span
-          class="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-card"
+          class="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-card"
           :class="
             lastForkedCheckpointId === item.checkpointId
               ? 'bg-emerald-500'
@@ -197,3 +119,78 @@ function submitFork(item: CheckpointItem) {
     </ol>
   </div>
 </template>
+
+<script setup lang="ts">
+import type { CheckpointItem } from '@everyone-agent/shared'
+import type { UiActionEvent } from '@/types/agent-ui'
+import { CheckCircle2Icon, GitForkIcon, HistoryIcon, LoaderCircleIcon } from '@lucide/vue'
+import { ref } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    blockId: string
+    threadId: string
+    checkpoints: CheckpointItem[]
+    submittingCheckpointId?: string | null
+    lastForkedCheckpointId?: string | null
+    errorMessage?: string
+  }>(),
+  {
+    submittingCheckpointId: null,
+    lastForkedCheckpointId: null,
+  },
+)
+
+const emit = defineEmits<{
+  action: [event: UiActionEvent]
+}>()
+
+const expandedCheckpointId = ref<string | null>(null)
+const patchAmount = ref('')
+const forkReason = ref('')
+
+function toggleForkEditor(item: CheckpointItem) {
+  if (!item.forkable || props.submittingCheckpointId) {
+    return
+  }
+
+  if (expandedCheckpointId.value === item.checkpointId) {
+    expandedCheckpointId.value = null
+    return
+  }
+
+  expandedCheckpointId.value = item.checkpointId
+  patchAmount.value = ''
+  forkReason.value = ''
+}
+
+function submitFork(item: CheckpointItem) {
+  if (props.submittingCheckpointId) {
+    return
+  }
+
+  const patchValues: Record<string, unknown> = {}
+  if (patchAmount.value.trim()) {
+    const parsedNum = Number(patchAmount.value.trim())
+    patchValues.approvedAmount = Number.isNaN(parsedNum)
+      ? patchAmount.value.trim()
+      : parsedNum
+  }
+
+  emit('action', {
+    type: 'fork_checkpoint',
+    blockId: props.blockId,
+    threadId: props.threadId,
+    checkpointId: item.checkpointId,
+    asNode: item.node,
+    ...(Object.keys(patchValues).length > 0
+      ? { patchValues }
+      : {}),
+    ...(forkReason.value.trim()
+      ? {
+          reason: forkReason.value.trim(),
+        }
+      : {}),
+  })
+}
+</script>

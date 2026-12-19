@@ -1,4 +1,1 @@
-export {
-  RequestIdMiddleware,
-  type TracedRequest,
-} from './request-id.middleware'
+export { RequestIdMiddleware, type TracedRequest } from './request-id.middleware'

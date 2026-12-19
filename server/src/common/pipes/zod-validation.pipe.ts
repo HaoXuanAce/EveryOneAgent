@@ -2,12 +2,7 @@ import type { ErrorDetail } from '@everyone-agent/shared'
 import type { ArgumentMetadata, PipeTransform } from '@nestjs/common'
 import type { z } from 'zod'
 import { ErrorCode } from '@everyone-agent/shared'
-import {
-
-  HttpStatus,
-  Injectable,
-
-} from '@nestjs/common'
+import { HttpStatus, Injectable, Optional } from '@nestjs/common'
 import { BusinessException } from '../filters/business.exception'
 import { isZodDtoClass } from './zod-dto'
 
@@ -18,7 +13,7 @@ import { isZodDtoClass } from './zod-dto'
  */
 @Injectable()
 export class ZodValidationPipe implements PipeTransform {
-  constructor(private readonly schema?: z.ZodType) {}
+  constructor(@Optional() private readonly schema?: z.ZodType) {}
 
   transform(value: unknown, metadata: ArgumentMetadata): unknown {
     const targetSchema

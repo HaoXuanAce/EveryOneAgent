@@ -1,10 +1,7 @@
 import type { SseEvent } from '@everyone-agent/shared'
-import {
-  LAST_EVENT_ID_HEADER,
-  REQUEST_ID_HEADER,
-} from '@everyone-agent/shared'
+import { LAST_EVENT_ID_HEADER, REQUEST_ID_HEADER } from '@everyone-agent/shared'
 import { onBeforeUnmount, ref } from 'vue'
-import { authFetch, createRequestId } from '@/utils/request'
+import { authFetch, createRequestId } from '@/utils/stream'
 
 export interface SimpleTextStreamOptions {
   /** 流式接口地址（默认 `/api/chat/stream`） */
@@ -84,8 +81,9 @@ export function useSimpleTextStream(options: SimpleTextStreamOptions = {}) {
         const dataLines: string[] = []
 
         for (const line of lines) {
-          if (!line || line.startsWith(':'))
+          if (!line || line.startsWith(':')) {
             continue
+          }
           if (line.startsWith('id:')) {
             lastEventId.value = line.slice(3).trim()
           }
@@ -94,8 +92,9 @@ export function useSimpleTextStream(options: SimpleTextStreamOptions = {}) {
           }
         }
 
-        if (dataLines.length === 0)
+        if (dataLines.length === 0) {
           return
+        }
 
         const parsed = JSON.parse(dataLines.join('\n')) as SseEvent
         lastEventId.value = parsed.id
@@ -144,7 +143,7 @@ export function useSimpleTextStream(options: SimpleTextStreamOptions = {}) {
           await reader.cancel()
         }
         catch {
-          // ignore
+        // ignore
         }
         reader.releaseLock()
       }

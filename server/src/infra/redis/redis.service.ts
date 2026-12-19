@@ -17,16 +17,16 @@ export class RedisService implements OnModuleDestroy {
     })
 
     this.client.on('connect', () => {
-      this.logger.log('Redis connected')
+      this.logger.log('Redis 已连接')
     })
 
     this.client.on('error', (err) => {
-      this.logger.error(`Redis error: ${err.message}`, err.stack)
+      this.logger.error(`Redis 连接异常: ${err.message}`, err.stack)
     })
   }
 
   async onModuleDestroy(): Promise<void> {
-    this.logger.log('Closing Redis connection...')
+    this.logger.log('正在关闭 Redis 连接...')
     await this.client.quit()
   }
 }

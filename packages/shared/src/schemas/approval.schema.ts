@@ -33,7 +33,7 @@ export const InterruptResumeDecisionSchema = z.discriminatedUnion('action', [
  * 适配 LangGraph v1.8 并行多中断恢复协议：
  * 按 { [interruptId]: decision } 精确映射每个挂起节点
  */
-export const ResumeInterruptDtoSchema = z.object({
+export const ResumeInterruptSchema = z.object({
   threadId: z.string().min(1, 'threadId 不能为空'),
   decisions: z
     .record(z.string().min(1), InterruptResumeDecisionSchema)

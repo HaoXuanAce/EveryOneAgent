@@ -24,7 +24,6 @@ export interface ChatMessage {
   reasoningDurationMs?: number
   toolCalls?: ToolCallTrace[]
   attachments?: ChatAttachment[]
-  modelId?: string
   feedback?: 'up' | 'down' | null
   createdAt: number
   isStreaming?: boolean
@@ -34,18 +33,9 @@ export interface ChatConversation {
   id: string
   title: string
   messages: ChatMessage[]
-  modelId: string
   pinned: boolean
   createdAt: number
   updatedAt: number
-}
-
-export interface ModelOption {
-  id: string
-  name: string
-  badge?: string
-  description: string
-  supportsReasoning?: boolean
 }
 
 export type ThemeMode = 'light' | 'dark'

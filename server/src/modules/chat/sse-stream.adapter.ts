@@ -2,18 +2,11 @@ import type { SseEvent } from '@everyone-agent/shared'
 import type { MasterContext } from '../../agent'
 import { randomUUID } from 'node:crypto'
 import { ErrorCode } from '@everyone-agent/shared'
-import {
-  AIMessage,
-  AIMessageChunk,
-  HumanMessage,
-} from '@langchain/core/messages'
+import { AIMessage, AIMessageChunk, HumanMessage } from '@langchain/core/messages'
 import { Injectable, Logger } from '@nestjs/common'
 import { Observable } from 'rxjs'
-import {
-  MASTER_GRAPH_NODES,
-
-  MasterGraphService,
-} from '../../agent'
+import { MASTER_GRAPH_NODES, MasterGraphService } from '../../agent'
+import { LlmFactoryService } from '../../infra/ai'
 
 export interface StreamAgentRunInput {
   threadId: string
@@ -39,8 +32,9 @@ function extractTextDelta(chunk: unknown): string {
 
   return chunk.content
     .map((part) => {
-      if (typeof part === 'string')
+      if (typeof part === 'string') {
         return part
+      }
       const block = part as ContentPart
       return block.type === 'text'
         ? (block.text ?? '')
@@ -65,8 +59,9 @@ function extractReasoningDelta(chunk: unknown): string {
 
   return chunk.content
     .map((part) => {
-      if (typeof part === 'string')
+      if (typeof part === 'string') {
         return ''
+      }
       const block = part as ContentPart
       return block.type === 'reasoning'
         ? (block.reasoning ?? '')
@@ -82,7 +77,10 @@ function extractReasoningDelta(chunk: unknown): string {
 export class SseStreamAdapter {
   private readonly logger = new Logger(SseStreamAdapter.name)
 
-  constructor(private readonly masterGraph: MasterGraphService) {}
+  constructor(
+    private readonly masterGraph: MasterGraphService,
+    private readonly llmFactory: LlmFactoryService,
+  ) {}
 
   toSseObservable(input: StreamAgentRunInput): Observable<SseEvent> {
     return new Observable<SseEvent>((subscriber) => {
@@ -117,7 +115,7 @@ export class SseStreamAdapter {
           runId,
           messageId,
           requestId: input.context.requestId,
-          modelId: input.context.modelId,
+          modelId: this.llmFactory.defaultModel,
         })
 
         let reasoningStartedAt: number | null = null
@@ -243,7 +241,7 @@ export class SseStreamAdapter {
         const message
           = err instanceof Error
             ? err.message
-            : 'Agent execution failed'
+            : '智能体执行失败'
         this.logger.error(
           { threadId: input.threadId, runId, message },
           err instanceof Error

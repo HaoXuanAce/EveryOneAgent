@@ -1,10 +1,6 @@
 import { END, START, StateGraph } from '@langchain/langgraph'
 import { Injectable } from '@nestjs/common'
-import {
-  CheckpointerProvider,
-  LlmFactoryService,
-  SecurityGuardService,
-} from '../../infra/ai'
+import { CheckpointerProvider, LlmFactoryService, SecurityGuardService } from '../../infra/ai'
 import { createGeneralAgentNode } from './nodes/general-agent.node'
 import { createIngressGuardrailNode } from './nodes/ingress-guardrail.node'
 import {

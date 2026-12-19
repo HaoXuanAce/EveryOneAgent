@@ -1,22 +1,18 @@
-export type {
-  ApiErrorResponse,
-  ApiResponse,
-  ErrorDetail,
-} from './api.types.js'
+export type { ApiErrorResponse, ApiResponse, ErrorDetail } from './api.types.js'
 export type { CapabilitySource, TokenUsage } from './common.types.js'
 export type {
   ApproveResumeDecision,
   ChoiceInterruptPayload,
   ChoiceOption,
   EditResumeDecision,
-  ForkCheckpointDto,
+  ForkCheckpoint,
   FormFieldOption,
   FormFieldSchema,
   FormInterruptPayload,
   InterruptPayload,
   InterruptResumeDecision,
   RejectResumeDecision,
-  ResumeInterruptDto,
+  ResumeInterrupt,
   SelectResumeDecision,
   ToolApprovalInterruptPayload,
 } from './interrupt.types.js'

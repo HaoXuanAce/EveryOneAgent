@@ -1,12 +1,6 @@
 import type { UserRole } from '@everyone-agent/shared'
 import { UserRoleEnum } from '@everyone-agent/shared'
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  PrimaryColumn,
-  UpdateDateColumn,
-} from 'typeorm'
+import { Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm'
 
 @Entity('users')
 export class UserEntity {

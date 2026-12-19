@@ -13,7 +13,6 @@ export const envSchema = z.object({
   ]),
   PORT: z.coerce.number().int().min(1).max(65535),
   API_PREFIX: z.string(),
-  CORS_ORIGINS: z.string().min(1),
 
   LOG_LEVEL: z.enum([
     'fatal',
@@ -38,7 +37,7 @@ export const envSchema = z.object({
   JWT_REFRESH_TTL_SEC: z.coerce.number().int().min(300),
 
   OPENAI_API_KEY: z.string().default(''),
-  OPENAI_BASE_URL: z.string().default(''),
+  OPENAI_BASE_URL: z.url(),
   OPENAI_DEFAULT_MODEL: z.string().min(1),
   OPENAI_TIMEOUT_MS: z.coerce.number().int().positive(),
   OPENAI_MAX_RETRIES: z.coerce.number().int().min(0).max(5),
@@ -53,7 +52,7 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     const details = result.error.issues
       .map(issue => `${issue.path.join('.') || 'env'}: ${issue.message}`)
       .join('; ')
-    throw new Error(`Invalid environment configuration: ${details}`)
+    throw new Error(`环境变量配置校验失败: ${details}`)
   }
   return result.data
 }

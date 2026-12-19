@@ -10,17 +10,14 @@ export function createGeneralAgentNode(llmFactory: LlmFactoryService) {
     state: { messages: BaseMessage[] },
     runtime: { context?: MasterContext, signal?: AbortSignal },
   ) => {
-    const { modelId, userRole, deepThink, webSearch } = runtime.context!
+    const { userRole } = runtime.context!
 
     const model = llmFactory.createChatModel({
-      modelId,
       streaming: true,
     })
 
     const systemPrompt = buildGeneralAgentPrompt({
       userRole,
-      deepThink,
-      webSearch,
     })
 
     const trimmedHistory = trimMessagesAtomically(

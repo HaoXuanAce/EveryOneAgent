@@ -12,8 +12,9 @@ export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThre
   }
   function handleScroll() {
     const el = containerRef.value
-    if (!el)
+    if (!el) {
       return
+    }
     const currentTop = el.scrollTop
     const distance = getDistanceToBottom(el)
     if (isProgrammaticScroll) {
@@ -34,15 +35,18 @@ export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThre
     lastScrollTop = currentTop
   }
   function scrollToBottomIfPinned() {
-    if (!isAutoScrollEnabled.value)
+    if (!isAutoScrollEnabled.value) {
       return
-    if (rafId !== null)
+    }
+    if (rafId !== null) {
       return
+    }
     rafId = requestAnimationFrame(() => {
       rafId = null
       const el = containerRef.value
-      if (!el || !isAutoScrollEnabled.value)
+      if (!el || !isAutoScrollEnabled.value) {
         return
+      }
       isProgrammaticScroll = true
       el.scrollTop = el.scrollHeight
       lastScrollTop = el.scrollTop
@@ -53,8 +57,9 @@ export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThre
   }
   function jumpToBottom() {
     const el = containerRef.value
-    if (!el)
+    if (!el) {
       return
+    }
     isAutoScrollEnabled.value = true
     showScrollToBottomBtn.value = false
     isProgrammaticScroll = true
@@ -71,8 +76,9 @@ export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThre
   })
   onBeforeUnmount(() => {
     containerRef.value?.removeEventListener('scroll', handleScroll)
-    if (rafId !== null)
+    if (rafId !== null) {
       cancelAnimationFrame(rafId)
+    }
   })
   return {
     isAutoScrollEnabled,

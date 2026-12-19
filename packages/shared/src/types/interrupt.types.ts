@@ -139,7 +139,7 @@ export type InterruptResumeDecision
  * 恢复中断请求体（同时兼容单中断与 LangGraph v1.8 并行多中断恢复）
  * 后端收到后可直接映射为 `new Command({ resume: decisions })`
  */
-export interface ResumeInterruptDto {
+export interface ResumeInterrupt {
   /** 需要恢复的会话 ID */
   threadId: string
   /** 中断 ID 到用户决策的映射表：`{ [interruptId]: decision }` */
@@ -147,7 +147,7 @@ export interface ResumeInterruptDto {
 }
 
 /** Time Travel 时空分叉请求体（从指定历史节点修改状态并重新执行） */
-export interface ForkCheckpointDto {
+export interface ForkCheckpoint {
   /** 目标会话 ID */
   threadId: string
   /** 作为分叉起点的历史 Checkpoint ID */

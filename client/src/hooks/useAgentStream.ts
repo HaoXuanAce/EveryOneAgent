@@ -10,14 +10,15 @@ import type {
   UiBlock,
 } from '@/types/agent-ui'
 import {
-  ForkCheckpointDtoSchema,
+  ForkCheckpointSchema,
   LAST_EVENT_ID_HEADER,
   REQUEST_ID_HEADER,
-  ResumeInterruptDtoSchema,
-  SendChatMessageDtoSchema,
+  ResumeInterruptSchema,
+  SendChatMessageSchema,
 } from '@everyone-agent/shared'
 import { onBeforeUnmount, reactive, ref } from 'vue'
-import { apiJson, authFetch, createRequestId } from '@/utils/request'
+import { forkCheckpointApi, resumeInterruptApi } from '@/api/agent'
+import { authFetch, createRequestId } from '@/utils/stream'
 
 interface ZodLikeSchema<TOutput = unknown> {
   safeParse: (input: unknown) =>
@@ -32,7 +33,7 @@ export interface AgentStreamOptions {
   approvalEndpoint?: string | ((threadId: string) => string)
   /** Time Travel 分叉接口模板（默认 `/api/threads/${threadId}/fork`） */
   forkEndpoint?: (threadId: string) => string
-  /** 可选覆盖前置校验的共享 Zod v4 Schema（默认使用 SendChatMessageDtoSchema） */
+  /** 可选覆盖前置校验的共享 Zod v4 Schema（默认使用 SendChatMessageSchema） */
   inputSchema?: ZodLikeSchema
   /** 每次 rAF 合批刷入 UI 或新增卡片后回调（适合对接 useSmartScroll.scrollToBottomIfPinned） */
   onContentUpdate?: () => void
@@ -68,7 +69,7 @@ interface RiskClausePayloadProps {
  */
 export function useAgentStream(options: AgentStreamOptions = {}) {
   const streamEndpoint = options.streamEndpoint ?? '/api/chat/stream'
-  const inputSchema: ZodLikeSchema = options.inputSchema ?? SendChatMessageDtoSchema
+  const inputSchema: ZodLikeSchema = options.inputSchema ?? SendChatMessageSchema
 
   const blocks = ref<UiBlock[]>([])
   const citations = ref<CitationItem[]>([])
@@ -99,8 +100,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         (b): b is MarkdownUiBlock =>
           b.kind === 'markdown' && b.id === activeMarkdownBlockId,
       )
-      if (existing)
+      if (existing) {
         return existing
+      }
     }
 
     const newBlock: MarkdownUiBlock = {
@@ -115,8 +117,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
   }
 
   function closeActiveMarkdownBlock() {
-    if (!activeMarkdownBlockId)
+    if (!activeMarkdownBlockId) {
       return
+    }
     const block = blocks.value.find(
       (b): b is MarkdownUiBlock =>
         b.kind === 'markdown' && b.id === activeMarkdownBlockId,
@@ -129,8 +132,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
 
   function flushPendingTokens() {
     rafId = null
-    if (!pendingTokenBuffer && !pendingReasoningBuffer)
+    if (!pendingTokenBuffer && !pendingReasoningBuffer) {
       return
+    }
 
     if (pendingReasoningBuffer) {
       reasoning.value += pendingReasoningBuffer
@@ -148,8 +152,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
   }
 
   function scheduleFlush() {
-    if (rafId !== null)
+    if (rafId !== null) {
       return
+    }
     rafId = requestAnimationFrame(flushPendingTokens)
   }
 
@@ -250,8 +255,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       nextBlock = riskBlock
     }
 
-    if (!nextBlock)
+    if (!nextBlock) {
       return
+    }
 
     if (mode === 'replace') {
       const idx = blocks.value.findIndex(b => b.id === blockId)
@@ -308,8 +314,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         handleUiBlockEvent(event)
         break
 
-      case 'interrupt': {
-        flushPendingTokens()
+      case 'interrupt': { flushPendingTokens()
         closeActiveMarkdownBlock()
 
         const approvalBlock: DualApprovalUiBlock = {
@@ -323,8 +328,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         }
         blocks.value.push(approvalBlock)
         options.onContentUpdate?.()
-        break
-      }
+        break }
 
       case 'done':
         flushPendingTokens()
@@ -426,8 +430,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         const dataLines: string[] = []
 
         for (const line of lines) {
-          if (!line || line.startsWith(':'))
+          if (!line || line.startsWith(':')) {
             continue
+          }
           if (line.startsWith('id:')) {
             frameId = line.slice(3).trim()
           }
@@ -436,8 +441,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
           }
         }
 
-        if (dataLines.length === 0)
+        if (dataLines.length === 0) {
           return
+        }
 
         const json = JSON.parse(dataLines.join('\n')) as SseEvent
         if (frameId) {
@@ -511,8 +517,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         (b): b is DualApprovalUiBlock =>
           b.kind === 'dual_approval' && b.id === action.blockId,
       )
-      if (!block || block.submitting || block.resolved)
+      if (!block || block.submitting || block.resolved) {
         return
+      }
 
       const dto = {
         threadId: action.threadId,
@@ -520,7 +527,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
           [action.interruptId]: action.decision,
         },
       }
-      const validated = ResumeInterruptDtoSchema.safeParse(dto)
+      const validated = ResumeInterruptSchema.safeParse(dto)
       if (!validated.success) {
         block.errorMessage = validated.error.issues[0]!.message
         return
@@ -532,12 +539,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       try {
         const endpoint = typeof options.approvalEndpoint === 'function'
           ? options.approvalEndpoint(action.threadId)
-          : (options.approvalEndpoint ?? '/api/approvals/resume')
+          : options.approvalEndpoint
 
-        await apiJson(endpoint, {
-          method: 'POST',
-          body: JSON.stringify(validated.data),
-        })
+        await resumeInterruptApi(validated.data, endpoint)
 
         block.resolved = true
         block.resolvedDecision = action.decision
@@ -558,8 +562,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         (b): b is TimeTravelUiBlock =>
           b.kind === 'time_travel' && b.id === action.blockId,
       )
-      if (!block || block.submittingCheckpointId)
+      if (!block || block.submittingCheckpointId) {
         return
+      }
 
       const dto = {
         threadId: action.threadId,
@@ -575,7 +580,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
           : {}),
       }
 
-      const validated = ForkCheckpointDtoSchema.safeParse(dto)
+      const validated = ForkCheckpointSchema.safeParse(dto)
       if (!validated.success) {
         block.errorMessage = validated.error.issues[0]!.message
         return
@@ -587,12 +592,9 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       try {
         const endpoint = options.forkEndpoint
           ? options.forkEndpoint(action.threadId)
-          : `/api/threads/${encodeURIComponent(action.threadId)}/fork`
+          : undefined
 
-        await apiJson(endpoint, {
-          method: 'POST',
-          body: JSON.stringify(validated.data),
-        })
+        await forkCheckpointApi(validated.data, endpoint)
 
         block.lastForkedCheckpointId = action.checkpointId
       }

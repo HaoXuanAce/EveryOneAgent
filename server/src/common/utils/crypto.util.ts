@@ -1,10 +1,5 @@
 import { Buffer } from 'node:buffer'
-import {
-  createHash,
-  randomBytes,
-  scrypt,
-  timingSafeEqual,
-} from 'node:crypto'
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
 const scryptAsync = promisify(scrypt)
@@ -21,13 +16,15 @@ export async function verifyPassword(
   stored: string,
 ): Promise<boolean> {
   const [salt, keyHex] = stored.split(':')
-  if (!salt || !keyHex)
+  if (!salt || !keyHex) {
     return false
+  }
 
   const expected = Buffer.from(keyHex, 'hex')
   const derived = (await scryptAsync(plain, salt, expected.length)) as Buffer
-  if (derived.length !== expected.length)
+  if (derived.length !== expected.length) {
     return false
+  }
 
   return timingSafeEqual(derived, expected)
 }

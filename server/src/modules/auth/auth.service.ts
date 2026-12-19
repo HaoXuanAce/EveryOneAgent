@@ -1,23 +1,19 @@
-import type { AuthTokensResponse, LoginDto, RefreshTokenDto, RegisterDto, UserProfile } from '@everyone-agent/shared'
+import type {
+  AuthTokens,
+  Login,
+  RefreshToken,
+  Register,
+  UserProfile,
+} from '@everyone-agent/shared'
 import type { AuthConfig } from '../../config'
 import { randomUUID } from 'node:crypto'
-import {
-
-  ErrorCode,
-
-  UserRoleEnum,
-} from '@everyone-agent/shared'
+import { ErrorCode, UserRoleEnum } from '@everyone-agent/shared'
 import { HttpStatus, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { JwtService } from '@nestjs/jwt'
 import { InjectRepository } from '@nestjs/typeorm'
 import { IsNull, Repository } from 'typeorm'
-import {
-  BusinessException,
-  hashPassword,
-  sha256Hex,
-  verifyPassword,
-} from '../../common'
+import { BusinessException, hashPassword, sha256Hex, verifyPassword } from '../../common'
 import { RefreshTokenEntity } from '../users/entities/refresh-token.entity'
 import { UserEntity } from '../users/entities/user.entity'
 
@@ -42,7 +38,7 @@ export class AuthService {
     this.authCfg = configService.getOrThrow<AuthConfig>('auth')
   }
 
-  async register(dto: RegisterDto): Promise<AuthTokensResponse> {
+  async register(dto: Register): Promise<AuthTokens> {
     const email = dto.email.trim().toLowerCase()
     const existing = await this.userRepo.findOne({
       where: { email },
@@ -70,7 +66,7 @@ export class AuthService {
     return this.issueTokenPair(saved)
   }
 
-  async login(dto: LoginDto): Promise<AuthTokensResponse> {
+  async login(dto: Login): Promise<AuthTokens> {
     const email = dto.email.trim().toLowerCase()
     const user = await this.userRepo.findOne({
       where: { email },
@@ -96,7 +92,7 @@ export class AuthService {
     return this.issueTokenPair(user)
   }
 
-  async refresh(dto: RefreshTokenDto): Promise<AuthTokensResponse> {
+  async refresh(dto: RefreshToken): Promise<AuthTokens> {
     let payload: RefreshJwtPayload
     try {
       payload = await this.jwtService.verifyAsync<RefreshJwtPayload>(
@@ -195,7 +191,7 @@ export class AuthService {
     }
   }
 
-  private async issueTokenPair(user: UserEntity): Promise<AuthTokensResponse> {
+  private async issueTokenPair(user: UserEntity): Promise<AuthTokens> {
     const tokenId = `rt_${randomUUID()}`
 
     const [accessToken, refreshToken] = await Promise.all([

@@ -1,60 +1,3 @@
-<script setup lang="ts">
-import type { NodeProgressStep } from '@/types/agent-ui'
-import {
-  CheckCircle2Icon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CircleXIcon,
-  LoaderCircleIcon,
-} from '@lucide/vue'
-import { computed, ref } from 'vue'
-
-const props = withDefaults(
-  defineProps<{
-    activeNode: string
-    status: 'running' | 'completed' | 'failed'
-    label: string
-    progress: number
-    completedWorkers?: number
-    totalWorkers?: number
-    steps?: NodeProgressStep[]
-  }>(),
-  {
-    steps: () => [],
-  },
-)
-
-const expanded = ref(false)
-
-const STATUS_BADGE_MAP: Record<'running' | 'completed' | 'failed', string> = {
-  running: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  failed: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-}
-
-const STATUS_TEXT_MAP: Record<'running' | 'completed' | 'failed', string> = {
-  running: '执行中',
-  completed: '已完成',
-  failed: '执行失败',
-}
-
-const BAR_COLOR_MAP: Record<'running' | 'completed' | 'failed', string> = {
-  running: 'bg-blue-500',
-  completed: 'bg-emerald-500',
-  failed: 'bg-rose-500',
-}
-
-const clampedProgress = computed(() =>
-  Math.max(0, Math.min(100, Math.round(props.progress))),
-)
-
-const workerSummary = computed(() => {
-  if (!props.totalWorkers || props.totalWorkers <= 1)
-    return ''
-  return `${props.completedWorkers ?? 0} / ${props.totalWorkers}`
-})
-</script>
-
 <template>
   <div class="my-3 w-full rounded-xl border border-border bg-card p-3.5 text-card-foreground shadow-xs">
     <div class="flex items-center justify-between gap-3">
@@ -151,3 +94,61 @@ const workerSummary = computed(() => {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import type { NodeProgressStep } from '@/types/agent-ui'
+import {
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CircleXIcon,
+  LoaderCircleIcon,
+} from '@lucide/vue'
+import { computed, ref } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    activeNode: string
+    status: 'running' | 'completed' | 'failed'
+    label: string
+    progress: number
+    completedWorkers?: number
+    totalWorkers?: number
+    steps?: NodeProgressStep[]
+  }>(),
+  {
+    steps: () => [],
+  },
+)
+
+const expanded = ref(false)
+
+const STATUS_BADGE_MAP: Record<'running' | 'completed' | 'failed', string> = {
+  running: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  completed: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  failed: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+}
+
+const STATUS_TEXT_MAP: Record<'running' | 'completed' | 'failed', string> = {
+  running: '执行中',
+  completed: '已完成',
+  failed: '执行失败',
+}
+
+const BAR_COLOR_MAP: Record<'running' | 'completed' | 'failed', string> = {
+  running: 'bg-blue-500',
+  completed: 'bg-emerald-500',
+  failed: 'bg-rose-500',
+}
+
+const clampedProgress = computed(() =>
+  Math.max(0, Math.min(100, Math.round(props.progress))),
+)
+
+const workerSummary = computed(() => {
+  if (!props.totalWorkers || props.totalWorkers <= 1) {
+    return ''
+  }
+  return `${props.completedWorkers ?? 0} / ${props.totalWorkers}`
+})
+</script>

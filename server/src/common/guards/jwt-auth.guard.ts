@@ -3,11 +3,7 @@ import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { AuthConfig } from '../../config'
 import type { AuthenticatedRequest } from '../decorators/current-user.decorator'
 import { ErrorCode } from '@everyone-agent/shared'
-import {
-
-  HttpStatus,
-  Injectable,
-} from '@nestjs/common'
+import { HttpStatus, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
@@ -36,15 +32,17 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    if (context.getType() !== 'http')
+    if (context.getType() !== 'http') {
       return true
+    }
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ])
-    if (isPublic)
+    if (isPublic) {
       return true
+    }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>()
     const authHeader = request.header('authorization')

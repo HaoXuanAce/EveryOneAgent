@@ -1,16 +1,51 @@
+<template>
+  <TooltipProvider :delay-duration="250">
+    <div class="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      <!-- Left Collapsible Sidebar -->
+      <ChatSidebar @open-search="searchOpen = true" />
+
+      <!-- Main Chat Canvas -->
+      <div class="flex min-w-0 flex-1 flex-col bg-background">
+        <ChatHeader />
+
+        <!-- Active Conversation View -->
+        <template v-if="chatStore.activeConversation">
+          <ChatMessageList
+            :messages="chatStore.activeConversation.messages"
+            :is-streaming="chatStore.isStreaming"
+          />
+
+          <div class="shrink-0 bg-background px-4 pt-1 pb-3">
+            <ChatComposer @send="handleSend" />
+            <p class="mt-2 text-center text-[11.5px] text-muted-foreground">
+              EveryOneAgent 可能会犯错，请核查重要信息。
+            </p>
+          </div>
+        </template>
+
+        <!-- New Chat Centered Welcome Screen -->
+        <ChatWelcome v-else @send="handleSend" />
+      </div>
+
+      <!-- Search Dialog (Cmd/Ctrl + K) -->
+      <ChatSearchDialog v-model:open="searchOpen" />
+    </div>
+  </TooltipProvider>
+</template>
+
 <script setup lang="ts">
 import type { ChatAttachment } from '@/types/chat'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ChatComposer from '@/components/chat/ChatComposer.vue'
-import ChatHeader from '@/components/chat/ChatHeader.vue'
-import ChatMessageList from '@/components/chat/ChatMessageList.vue'
-import ChatSearchDialog from '@/components/chat/ChatSearchDialog.vue'
-import ChatSidebar from '@/components/chat/ChatSidebar.vue'
-import ChatWelcome from '@/components/chat/ChatWelcome.vue'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import ChatComposer from './components/ChatComposer.vue'
+import ChatHeader from './components/ChatHeader.vue'
+import ChatMessageList from './components/ChatMessageList.vue'
+import ChatSearchDialog from './components/ChatSearchDialog.vue'
+import ChatSidebar from './components/ChatSidebar.vue'
+import ChatWelcome from './components/ChatWelcome.vue'
 
 const authStore = useAuthStore()
 const chatStore = useChatStore()
@@ -92,38 +127,3 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
-
-<template>
-  <TooltipProvider :delay-duration="250">
-    <div class="flex h-screen w-screen overflow-hidden bg-background text-foreground">
-      <!-- Left Collapsible Sidebar -->
-      <ChatSidebar @open-search="searchOpen = true" />
-
-      <!-- Main Chat Canvas -->
-      <div class="flex min-w-0 flex-1 flex-col bg-background">
-        <ChatHeader />
-
-        <!-- Active Conversation View -->
-        <template v-if="chatStore.activeConversation">
-          <ChatMessageList
-            :messages="chatStore.activeConversation.messages"
-            :is-streaming="chatStore.isStreaming"
-          />
-
-          <div class="shrink-0 bg-background px-4 pt-1 pb-3">
-            <ChatComposer @send="handleSend" />
-            <p class="mt-2 text-center text-[11.5px] text-muted-foreground">
-              EveryOneAgent 可能会犯错，请核查重要信息。
-            </p>
-          </div>
-        </template>
-
-        <!-- New Chat Centered Welcome Screen -->
-        <ChatWelcome v-else @send="handleSend" />
-      </div>
-
-      <!-- Search Dialog (Cmd/Ctrl + K) -->
-      <ChatSearchDialog v-model:open="searchOpen" />
-    </div>
-  </TooltipProvider>
-</template>

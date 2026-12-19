@@ -1,13 +1,5 @@
 import type { AuthUser } from '../../common'
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Query,
-} from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common'
 import { CurrentUser } from '../../common'
 import {
   ListThreadsQueryDto,

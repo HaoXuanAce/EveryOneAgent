@@ -1,172 +1,3 @@
-<script setup lang="ts">
-import type {
-  InterruptPayload,
-  InterruptResumeDecision,
-} from '@everyone-agent/shared'
-import type { UiActionEvent } from '@/types/agent-ui'
-import {
-  CheckCircle2Icon,
-  CheckIcon,
-  LoaderCircleIcon,
-  PencilIcon,
-  ShieldCheckIcon,
-  XIcon,
-} from '@lucide/vue'
-import { computed, reactive, ref, watch } from 'vue'
-
-const props = defineProps<{
-  blockId: string
-  threadId: string
-  interruptId: string
-  payload: InterruptPayload
-  submitting: boolean
-  resolved: boolean
-  resolvedDecision?: InterruptResumeDecision
-  errorMessage?: string
-}>()
-
-const emit = defineEmits<{
-  action: [event: UiActionEvent]
-}>()
-
-const activeTab = ref<'approve' | 'edit' | 'reject'>('approve')
-const comment = ref('')
-const rejectReason = ref('')
-const selectedChoices = ref<string[]>([])
-const customChoiceInput = ref('')
-const editedFields = reactive<Record<string, unknown>>({})
-
-function hydrateEditableDefaults() {
-  for (const key of Object.keys(editedFields)) {
-    delete editedFields[key]
-  }
-
-  if (props.payload.kind === 'form') {
-    for (const field of props.payload.fields) {
-      editedFields[field.name] = field.defaultValue ?? ''
-    }
-  }
-  else if (props.payload.kind === 'tool_approval') {
-    for (const [k, v] of Object.entries(props.payload.args)) {
-      editedFields[k] = v
-    }
-  }
-}
-
-watch(() => props.payload, hydrateEditableDefaults, { immediate: true })
-
-const availableActions = computed<Array<'approve' | 'edit' | 'reject'>>(() => {
-  if (props.payload.kind === 'form') {
-    return props.payload.actions.length > 0
-      ? props.payload.actions
-      : ['approve', 'edit', 'reject']
-  }
-  return ['approve', 'edit', 'reject']
-})
-
-const resolvedSummary = computed(() => {
-  const decision = props.resolvedDecision
-  if (!decision)
-    return '已办结'
-  switch (decision.action) {
-    case 'approve':
-      return '已原样批准并恢复执行'
-    case 'edit':
-      return '已修改参数并批准恢复执行'
-    case 'reject':
-      return `已驳回重规划：${decision.reason}`
-    case 'select':
-      return `已提交选项：${decision.values.join('、')}`
-    default:
-      return '已办结'
-  }
-})
-
-function toggleChoice(value: string) {
-  if (props.payload.kind !== 'choice' || props.resolved || props.submitting)
-    return
-
-  if (props.payload.selectionMode === 'single') {
-    selectedChoices.value = [value]
-    return
-  }
-
-  const idx = selectedChoices.value.indexOf(value)
-  if (idx === -1) {
-    selectedChoices.value.push(value)
-  }
-  else {
-    selectedChoices.value.splice(idx, 1)
-  }
-}
-
-function submitChoice() {
-  if (props.submitting || props.resolved || selectedChoices.value.length === 0)
-    return
-
-  emit('action', {
-    type: 'approval_submit',
-    blockId: props.blockId,
-    threadId: props.threadId,
-    interruptId: props.interruptId,
-    decision: {
-      action: 'select',
-      values: [...selectedChoices.value],
-      ...(customChoiceInput.value.trim()
-        ? {
-            customInput: customChoiceInput.value.trim(),
-          }
-        : {}),
-    },
-  })
-}
-
-function submitDecision() {
-  if (props.submitting || props.resolved)
-    return
-
-  let decision: InterruptResumeDecision
-
-  if (activeTab.value === 'approve') {
-    decision = {
-      action: 'approve',
-      ...(comment.value.trim()
-        ? {
-            comment: comment.value.trim(),
-          }
-        : {}),
-    }
-  }
-  else if (activeTab.value === 'edit') {
-    decision = {
-      action: 'edit',
-      editedData: { ...editedFields },
-      ...(comment.value.trim()
-        ? {
-            comment: comment.value.trim(),
-          }
-        : {}),
-    }
-  }
-  else {
-    if (!rejectReason.value.trim())
-      return
-    decision = {
-      action: 'reject',
-      reason: rejectReason.value.trim(),
-    }
-  }
-
-  emit('action', {
-    type: 'approval_submit',
-    blockId: props.blockId,
-    threadId: props.threadId,
-    interruptId: props.interruptId,
-    decision,
-  })
-}
-</script>
-
 <template>
   <div
     class="my-3 w-full overflow-hidden rounded-xl border p-4 shadow-xs transition-colors"
@@ -444,3 +275,174 @@ function submitDecision() {
     </template>
   </div>
 </template>
+
+<script setup lang="ts">
+import type { InterruptPayload, InterruptResumeDecision } from '@everyone-agent/shared'
+import type { UiActionEvent } from '@/types/agent-ui'
+import {
+  CheckCircle2Icon,
+  CheckIcon,
+  LoaderCircleIcon,
+  PencilIcon,
+  ShieldCheckIcon,
+  XIcon,
+} from '@lucide/vue'
+import { computed, reactive, ref, watch } from 'vue'
+
+const props = defineProps<{
+  blockId: string
+  threadId: string
+  interruptId: string
+  payload: InterruptPayload
+  submitting: boolean
+  resolved: boolean
+  resolvedDecision?: InterruptResumeDecision
+  errorMessage?: string
+}>()
+
+const emit = defineEmits<{
+  action: [event: UiActionEvent]
+}>()
+
+const activeTab = ref<'approve' | 'edit' | 'reject'>('approve')
+const comment = ref('')
+const rejectReason = ref('')
+const selectedChoices = ref<string[]>([])
+const customChoiceInput = ref('')
+const editedFields = reactive<Record<string, unknown>>({})
+
+function hydrateEditableDefaults() {
+  for (const key of Object.keys(editedFields)) {
+    delete editedFields[key]
+  }
+
+  if (props.payload.kind === 'form') {
+    for (const field of props.payload.fields) {
+      editedFields[field.name] = field.defaultValue ?? ''
+    }
+  }
+  else if (props.payload.kind === 'tool_approval') {
+    for (const [k, v] of Object.entries(props.payload.args)) {
+      editedFields[k] = v
+    }
+  }
+}
+
+watch(() => props.payload, hydrateEditableDefaults, { immediate: true })
+
+const availableActions = computed<Array<'approve' | 'edit' | 'reject'>>(() => {
+  if (props.payload.kind === 'form') {
+    return props.payload.actions.length > 0
+      ? props.payload.actions
+      : ['approve', 'edit', 'reject']
+  }
+  return ['approve', 'edit', 'reject']
+})
+
+const resolvedSummary = computed(() => {
+  const decision = props.resolvedDecision
+  if (!decision) {
+    return '已办结'
+  }
+  switch (decision.action) {
+    case 'approve':
+      return '已原样批准并恢复执行'
+    case 'edit':
+      return '已修改参数并批准恢复执行'
+    case 'reject':
+      return `已驳回重规划：${decision.reason}`
+    case 'select':
+      return `已提交选项：${decision.values.join('、')}`
+    default:
+      return '已办结'
+  }
+})
+
+function toggleChoice(value: string) {
+  if (props.payload.kind !== 'choice' || props.resolved || props.submitting) {
+    return
+  }
+
+  if (props.payload.selectionMode === 'single') {
+    selectedChoices.value = [value]
+    return
+  }
+
+  const idx = selectedChoices.value.indexOf(value)
+  if (idx === -1) {
+    selectedChoices.value.push(value)
+  }
+  else {
+    selectedChoices.value.splice(idx, 1)
+  }
+}
+
+function submitChoice() {
+  if (props.submitting || props.resolved || selectedChoices.value.length === 0) {
+    return
+  }
+
+  emit('action', {
+    type: 'approval_submit',
+    blockId: props.blockId,
+    threadId: props.threadId,
+    interruptId: props.interruptId,
+    decision: {
+      action: 'select',
+      values: [...selectedChoices.value],
+      ...(customChoiceInput.value.trim()
+        ? {
+            customInput: customChoiceInput.value.trim(),
+          }
+        : {}),
+    },
+  })
+}
+
+function submitDecision() {
+  if (props.submitting || props.resolved) {
+    return
+  }
+
+  let decision: InterruptResumeDecision
+
+  if (activeTab.value === 'approve') {
+    decision = {
+      action: 'approve',
+      ...(comment.value.trim()
+        ? {
+            comment: comment.value.trim(),
+          }
+        : {}),
+    }
+  }
+  else if (activeTab.value === 'edit') {
+    decision = {
+      action: 'edit',
+      editedData: { ...editedFields },
+      ...(comment.value.trim()
+        ? {
+            comment: comment.value.trim(),
+          }
+        : {}),
+    }
+  }
+  else {
+    if (!rejectReason.value.trim()) {
+      return
+    }
+    decision = {
+      action: 'reject',
+      reason: rejectReason.value.trim(),
+    }
+  }
+
+  emit('action', {
+    type: 'approval_submit',
+    blockId: props.blockId,
+    threadId: props.threadId,
+    interruptId: props.interruptId,
+    decision,
+  })
+}
+</script>

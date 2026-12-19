@@ -1,4 +1,4 @@
-import type { ChatAttachmentDto } from '@everyone-agent/shared'
+import type { ChatAttachment } from '@everyone-agent/shared'
 import {
   Column,
   CreateDateColumn,
@@ -36,10 +36,7 @@ export class MessageEntity {
   reasoningDurationMs!: number | null
 
   @Column({ type: 'jsonb', nullable: true })
-  attachments!: ChatAttachmentDto[] | null
-
-  @Column({ name: 'model_id', type: 'text', nullable: true })
-  modelId!: string | null
+  attachments!: ChatAttachment[] | null
 
   @Column({ type: 'text', nullable: true })
   feedback!: 'up' | 'down' | null

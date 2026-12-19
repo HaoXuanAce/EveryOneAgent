@@ -32,8 +32,9 @@ const INJECTION_RULES: Array<{ pattern: RegExp, reason: string }> = [
 export class SecurityGuardService {
   inspectPromptInjection(text: string): InjectionCheckResult {
     const normalized = text.trim()
-    if (!normalized)
+    if (!normalized) {
       return { safe: true }
+    }
 
     for (const rule of INJECTION_RULES) {
       if (rule.pattern.test(normalized)) {

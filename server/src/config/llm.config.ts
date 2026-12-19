@@ -2,7 +2,7 @@ import { registerAs } from '@nestjs/config'
 
 export interface LlmConfig {
   apiKey: string
-  baseUrl?: string
+  baseUrl: string
   defaultModel: string
   timeoutMs: number
   maxRetries: number
@@ -11,7 +11,7 @@ export interface LlmConfig {
 
 export const llmConfig = registerAs('llm', (): LlmConfig => ({
   apiKey: process.env.OPENAI_API_KEY!,
-  baseUrl: process.env.OPENAI_BASE_URL || undefined,
+  baseUrl: process.env.OPENAI_BASE_URL!,
   defaultModel: process.env.OPENAI_DEFAULT_MODEL!,
   timeoutMs: Number(process.env.OPENAI_TIMEOUT_MS),
   maxRetries: Number(process.env.OPENAI_MAX_RETRIES),

@@ -142,7 +142,7 @@ export interface SseUiBlockEvent extends SseBaseEvent {
 export interface SseInterruptEvent extends SseBaseEvent {
   /** 事件类型标识 */
   type: 'interrupt'
-  /** 本次中断的唯一 ID（恢复时作为 `ResumeInterruptDto.decisions` 的键） */
+  /** 本次中断的唯一 ID（恢复时作为 `ResumeInterrupt.decisions` 的键） */
   interruptId: string
   /** 渲染中断交互卡片所需的载荷 */
   payload: InterruptPayload
@@ -213,8 +213,9 @@ const SSE_EVENT_TYPE_SET: ReadonlySet<string> = new Set(SSE_EVENT_TYPES)
 
 /** 运行时类型守卫：校验反序列化后的 JSON 是否为合法 `SseEvent` */
 export function isSseEvent(value: unknown): value is SseEvent {
-  if (typeof value !== 'object' || value === null)
+  if (typeof value !== 'object' || value === null) {
     return false
+  }
   const record = value as Record<string, unknown>
   return (
     typeof record.type === 'string'

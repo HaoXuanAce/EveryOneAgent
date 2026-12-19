@@ -19,7 +19,7 @@ export class PostgresService implements OnModuleDestroy {
     })
 
     this.pool.on('error', (err) => {
-      this.logger.error('Unexpected PostgreSQL pool error', err.stack)
+      this.logger.error('PostgreSQL 连接池发生异常', err.stack)
     })
   }
 
@@ -31,7 +31,7 @@ export class PostgresService implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
-    this.logger.log('Closing PostgreSQL connection pool...')
+    this.logger.log('正在关闭 PostgreSQL 连接池...')
     await this.pool.end()
   }
 }

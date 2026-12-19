@@ -1,143 +1,3 @@
-<script setup lang="ts">
-import type { ChatConversation } from '@/types/chat'
-import {
-  EllipsisIcon,
-  LogOutIcon,
-  PanelLeftCloseIcon,
-  PencilIcon,
-  PinIcon,
-  PinOffIcon,
-  SearchIcon,
-  SquarePenIcon,
-  Trash2Icon,
-} from '@lucide/vue'
-import { computed, nextTick, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { useAuthStore } from '@/stores/auth'
-import { useChatStore } from '@/stores/chat'
-
-const emit = defineEmits<{
-  openSearch: []
-}>()
-
-const router = useRouter()
-const authStore = useAuthStore()
-const chatStore = useChatStore()
-
-const userInitials = computed(() => {
-  const name = authStore.user?.displayName || authStore.user?.email || 'EO'
-  return name.slice(0, 2).toUpperCase()
-})
-
-async function handleLogout() {
-  chatStore.resetWorkspace()
-  await authStore.logout()
-  await router.replace('/login')
-}
-
-const editingId = ref<string | null>(null)
-const editingTitle = ref('')
-const renameInputRef = ref<HTMLInputElement | null>(null)
-
-interface ConversationGroup {
-  label: string
-  items: ChatConversation[]
-}
-
-const groupedConversations = computed<ConversationGroup[]>(() => {
-  const pinned: ChatConversation[] = []
-  const today: ChatConversation[] = []
-  const yesterday: ChatConversation[] = []
-  const last7Days: ChatConversation[] = []
-  const earlier: ChatConversation[] = []
-
-  const now = new Date()
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000
-  const startOf7Days = startOfToday - 7 * 24 * 60 * 60 * 1000
-
-  for (const conv of chatStore.sortedConversations) {
-    if (conv.pinned) {
-      pinned.push(conv)
-    }
-    else if (conv.updatedAt >= startOfToday) {
-      today.push(conv)
-    }
-    else if (conv.updatedAt >= startOfYesterday) {
-      yesterday.push(conv)
-    }
-    else if (conv.updatedAt >= startOf7Days) {
-      last7Days.push(conv)
-    }
-    else {
-      earlier.push(conv)
-    }
-  }
-
-  const groups: ConversationGroup[] = []
-  if (pinned.length > 0)
-    groups.push({ label: '置顶', items: pinned })
-  if (today.length > 0)
-    groups.push({ label: '今天', items: today })
-  if (yesterday.length > 0)
-    groups.push({ label: '昨天', items: yesterday })
-  if (last7Days.length > 0)
-    groups.push({ label: '过去 7 天', items: last7Days })
-  if (earlier.length > 0)
-    groups.push({ label: '更早', items: earlier })
-  return groups
-})
-
-function startRename(conv: ChatConversation) {
-  editingId.value = conv.id
-  editingTitle.value = conv.title
-  nextTick(() => {
-    renameInputRef.value?.focus()
-    renameInputRef.value?.select()
-  })
-}
-
-function commitRename() {
-  if (editingId.value) {
-    chatStore.renameConversation(editingId.value, editingTitle.value)
-  }
-  editingId.value = null
-}
-
-function cancelRename() {
-  editingId.value = null
-}
-
-function handleSelect(id: string) {
-  if (editingId.value === id)
-    return
-  chatStore.selectConversation(id)
-  if (window.innerWidth < 768) {
-    chatStore.setSidebarOpen(false)
-  }
-}
-
-function handleNewChat() {
-  chatStore.startNewChat()
-  if (window.innerWidth < 768) {
-    chatStore.setSidebarOpen(false)
-  }
-}
-</script>
-
 <template>
   <!-- Mobile Backdrop -->
   <Transition
@@ -223,7 +83,7 @@ function handleNewChat() {
             <SearchIcon class="size-4 shrink-0 text-muted-foreground" />
             <span>搜索聊天</span>
           </span>
-          <kbd class="hidden rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] text-muted-foreground dark:bg-white/[0.08] sm:inline">
+          <kbd class="hidden rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline dark:bg-white/[0.08]">
             ⌘K
           </kbd>
         </button>
@@ -274,7 +134,7 @@ function handleNewChat() {
                   <DropdownMenuTrigger as-child>
                     <button
                       type="button"
-                      class="absolute right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100"
+                      class="absolute right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground data-[state=open]:opacity-100"
                       :class="chatStore.activeConversationId === conv.id ? 'opacity-100' : ''"
                       aria-label="更多操作"
                       @click.stop
@@ -326,12 +186,12 @@ function handleNewChat() {
           </Avatar>
           <div class="flex min-w-0 flex-1 flex-col">
             <div class="flex items-center gap-1.5">
-              <span class="truncate text-[13.5px] font-medium leading-tight">
+              <span class="truncate text-[13.5px] leading-tight font-medium">
                 {{ authStore.user?.displayName || 'EveryOneAgent' }}
               </span>
               <span
                 v-if="authStore.user?.role"
-                class="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground"
+                class="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase"
               >
                 {{ authStore.user.role }}
               </span>
@@ -360,3 +220,145 @@ function handleNewChat() {
     </div>
   </aside>
 </template>
+
+<script setup lang="ts">
+import type { ChatConversation } from '@/types/chat'
+import {
+  EllipsisIcon,
+  LogOutIcon,
+  PanelLeftCloseIcon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
+  SearchIcon,
+  SquarePenIcon,
+  Trash2Icon,
+} from '@lucide/vue'
+import { computed, nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
+
+const emit = defineEmits<{
+  openSearch: []
+}>()
+
+const router = useRouter()
+const authStore = useAuthStore()
+const chatStore = useChatStore()
+
+const userInitials = computed(() => {
+  const name = authStore.user?.displayName || authStore.user?.email || 'EO'
+  return name.slice(0, 2).toUpperCase()
+})
+
+async function handleLogout() {
+  chatStore.resetWorkspace()
+  await authStore.logout()
+  await router.replace('/login')
+}
+
+const editingId = ref<string | null>(null)
+const editingTitle = ref('')
+const renameInputRef = ref<HTMLInputElement | null>(null)
+
+interface ConversationGroup {
+  label: string
+  items: ChatConversation[]
+}
+
+const groupedConversations = computed<ConversationGroup[]>(() => {
+  const pinned: ChatConversation[] = []
+  const today: ChatConversation[] = []
+  const yesterday: ChatConversation[] = []
+  const last7Days: ChatConversation[] = []
+  const earlier: ChatConversation[] = []
+
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000
+  const startOf7Days = startOfToday - 7 * 24 * 60 * 60 * 1000
+
+  for (const conv of chatStore.sortedConversations) {
+    if (conv.pinned) {
+      pinned.push(conv)
+    }
+    else if (conv.updatedAt >= startOfToday) {
+      today.push(conv)
+    }
+    else if (conv.updatedAt >= startOfYesterday) {
+      yesterday.push(conv)
+    }
+    else if (conv.updatedAt >= startOf7Days) {
+      last7Days.push(conv)
+    }
+    else {
+      earlier.push(conv)
+    }
+  }
+
+  const groups: ConversationGroup[] = []
+  if (pinned.length > 0) {
+    groups.push({ label: '置顶', items: pinned })
+  }
+  if (today.length > 0) {
+    groups.push({ label: '今天', items: today })
+  }
+  if (yesterday.length > 0) {
+    groups.push({ label: '昨天', items: yesterday })
+  }
+  if (last7Days.length > 0) {
+    groups.push({ label: '过去 7 天', items: last7Days })
+  }
+  if (earlier.length > 0) {
+    groups.push({ label: '更早', items: earlier })
+  }
+  return groups
+})
+
+function startRename(conv: ChatConversation) {
+  editingId.value = conv.id
+  editingTitle.value = conv.title
+  nextTick(() => {
+    renameInputRef.value?.focus()
+    renameInputRef.value?.select()
+  })
+}
+
+function commitRename() {
+  if (editingId.value) {
+    chatStore.renameConversation(editingId.value, editingTitle.value)
+  }
+  editingId.value = null
+}
+
+function cancelRename() {
+  editingId.value = null
+}
+
+function handleSelect(id: string) {
+  if (editingId.value === id) {
+    return
+  }
+  chatStore.selectConversation(id)
+  if (window.innerWidth < 768) {
+    chatStore.setSidebarOpen(false)
+  }
+}
+
+function handleNewChat() {
+  chatStore.startNewChat()
+  if (window.innerWidth < 768) {
+    chatStore.setSidebarOpen(false)
+  }
+}
+</script>

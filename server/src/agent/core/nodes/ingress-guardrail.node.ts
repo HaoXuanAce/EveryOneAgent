@@ -1,10 +1,6 @@
 import type { BaseMessage } from '@langchain/core/messages'
 import type { SecurityGuardService } from '../../../infra/ai'
-import {
-  AIMessage,
-
-  HumanMessage,
-} from '@langchain/core/messages'
+import { AIMessage, HumanMessage } from '@langchain/core/messages'
 
 export function createIngressGuardrailNode(securityGuard: SecurityGuardService) {
   return (state: { messages: BaseMessage[] }) => {

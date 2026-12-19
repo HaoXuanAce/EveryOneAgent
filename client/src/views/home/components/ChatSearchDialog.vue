@@ -1,46 +1,3 @@
-<script setup lang="ts">
-import { MessageSquareIcon, SearchIcon, SquarePenIcon } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { useChatStore } from '@/stores/chat'
-
-const open = defineModel<boolean>('open', { default: false })
-const chatStore = useChatStore()
-const query = ref('')
-
-watch(open, (val) => {
-  if (val)
-    query.value = ''
-})
-
-const filtered = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q)
-    return chatStore.sortedConversations
-  return chatStore.sortedConversations.filter((conv) => {
-    if (conv.title.toLowerCase().includes(q))
-      return true
-    return conv.messages.some(m => m.content.toLowerCase().includes(q))
-  })
-})
-
-function handleSelect(id: string) {
-  chatStore.selectConversation(id)
-  open.value = false
-}
-
-function handleNewChat() {
-  chatStore.startNewChat()
-  open.value = false
-}
-</script>
-
 <template>
   <Dialog v-model:open="open">
     <DialogContent
@@ -108,3 +65,49 @@ function handleNewChat() {
     </DialogContent>
   </Dialog>
 </template>
+
+<script setup lang="ts">
+import { MessageSquareIcon, SearchIcon, SquarePenIcon } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { useChatStore } from '@/stores/chat'
+
+const open = defineModel<boolean>('open', { default: false })
+const chatStore = useChatStore()
+const query = ref('')
+
+watch(open, (val) => {
+  if (val) {
+    query.value = ''
+  }
+})
+
+const filtered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) {
+    return chatStore.sortedConversations
+  }
+  return chatStore.sortedConversations.filter((conv) => {
+    if (conv.title.toLowerCase().includes(q)) {
+      return true
+    }
+    return conv.messages.some(m => m.content.toLowerCase().includes(q))
+  })
+})
+
+function handleSelect(id: string) {
+  chatStore.selectConversation(id)
+  open.value = false
+}
+
+function handleNewChat() {
+  chatStore.startNewChat()
+  open.value = false
+}
+</script>

@@ -60,8 +60,9 @@ export interface RenderedMarkdownBlock {
 }
 
 export function renderMarkdown(content: string): string {
-  if (!content)
+  if (!content) {
     return ''
+  }
   return markedInstance.parse(content, { async: false })
 }
 
@@ -70,16 +71,18 @@ export function renderMarkdown(content: string): string {
  * 已闭合的顶层块直接命中 LRU 缓存，流式追加时仅重新解析最后一个未闭合块。
  */
 export function renderMarkdownBlocks(content: string): RenderedMarkdownBlock[] {
-  if (!content)
+  if (!content) {
     return []
+  }
 
   const tokens = markedInstance.lexer(content)
   const blocks: RenderedMarkdownBlock[] = []
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!
-    if (token.type === 'space')
+    if (token.type === 'space') {
       continue
+    }
 
     const raw = token.raw
     const isLast = i === tokens.length - 1

@@ -26,19 +26,20 @@ export class CheckpointerProvider implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     // 本地开发期免手动跑迁移，自动启用 pgvector 扩展并初始化 LangGraph 状态表；
     // 生产环境必须跳过，由独立部署脚本 `pnpm db:migrate` 执行防多实例并发建表冲突。
-    if (this.isProduction)
+    if (this.isProduction) {
       return
+    }
 
     try {
       await this.pg.query('CREATE EXTENSION IF NOT EXISTS vector')
       await this.saver.setup()
       this.logger.log(
-        'Dev mode: pgvector extension and LangGraph PostgresSaver tables are ready',
+        '开发模式：pgvector 扩展与 LangGraph PostgresSaver 状态表已就绪',
       )
     }
     catch (err) {
       this.logger.warn(
-        `Failed to auto-setup LangGraph tables in dev mode: ${err instanceof Error
+        `开发模式自动初始化 LangGraph 状态表失败: ${err instanceof Error
           ? err.message
           : String(err)}`,
       )

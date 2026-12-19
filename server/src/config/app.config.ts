@@ -19,7 +19,6 @@ export interface AppConfig {
   isProduction: boolean
   port: number
   apiPrefix: string
-  corsOrigins: string[]
   logLevel: LogLevel
   logLevels: LogLevel[]
   logJson: boolean
@@ -34,7 +33,6 @@ export const appConfig = registerAs('app', (): AppConfig => {
     isProduction: nodeEnv === 'production',
     port: Number(process.env.PORT),
     apiPrefix: process.env.API_PREFIX!,
-    corsOrigins: process.env.CORS_ORIGINS!.split(',').map(origin => origin.trim()),
     logLevel,
     logLevels: resolveLogLevels(logLevel),
     logJson: process.env.LOG_JSON === 'true',

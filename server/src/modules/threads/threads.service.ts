@@ -1,10 +1,12 @@
-import type { ChatAttachmentDto, ConversationMessage, ConversationSummary, ListConversationsQuery, UpdateConversationDto } from '@everyone-agent/shared'
-import { randomUUID } from 'node:crypto'
-import {
-
-  ErrorCode,
-
+import type {
+  ChatAttachment,
+  ConversationMessage,
+  ConversationSummary,
+  ListConversationsQuery,
+  UpdateConversation,
 } from '@everyone-agent/shared'
+import { randomUUID } from 'node:crypto'
+import { ErrorCode } from '@everyone-agent/shared'
 import { HttpStatus, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { ILike, Repository } from 'typeorm'
@@ -18,8 +20,7 @@ export interface AppendMessageInput {
   content: string
   reasoning?: string
   reasoningDurationMs?: number
-  attachments?: ChatAttachmentDto[]
-  modelId?: string
+  attachments?: ChatAttachment[]
 }
 
 @Injectable()
@@ -75,7 +76,6 @@ export class ThreadsService {
     threadId?: string
     userId: string
     prompt: string
-    modelId: string
   }): Promise<ConversationSummary> {
     if (params.threadId) {
       const existing = await this.threadRepo.findOne({
@@ -89,11 +89,6 @@ export class ThreadsService {
         })
       }
 
-      if (existing.modelId !== params.modelId) {
-        existing.modelId = params.modelId
-        const saved = await this.threadRepo.save(existing)
-        return this.toSummary(saved)
-      }
       return this.toSummary(existing)
     }
 
@@ -107,7 +102,6 @@ export class ThreadsService {
       id: `conv_${randomUUID()}`,
       userId: params.userId,
       title,
-      modelId: params.modelId,
       pinned: false,
       graphVersion: 'v1',
     })
@@ -119,7 +113,7 @@ export class ThreadsService {
   async update(
     threadId: string,
     userId: string,
-    dto: UpdateConversationDto,
+    dto: UpdateConversation,
   ): Promise<ConversationSummary> {
     const entity = await this.threadRepo.findOne({
       where: { id: threadId, userId },
@@ -182,7 +176,6 @@ export class ThreadsService {
         input.attachments && input.attachments.length > 0
           ? input.attachments
           : null,
-      modelId: input.modelId ?? null,
       feedback: null,
     })
 
@@ -215,7 +208,6 @@ export class ThreadsService {
     return {
       id: row.id,
       title: row.title,
-      modelId: row.modelId,
       pinned: row.pinned,
       createdAt: row.createdAt.getTime(),
       updatedAt: row.updatedAt.getTime(),
@@ -236,9 +228,6 @@ export class ThreadsService {
         : {}),
       ...(row.attachments && row.attachments.length > 0
         ? { attachments: row.attachments }
-        : {}),
-      ...(row.modelId
-        ? { modelId: row.modelId }
         : {}),
       feedback: row.feedback,
       createdAt: row.createdAt.getTime(),

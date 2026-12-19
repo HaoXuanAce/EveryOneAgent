@@ -1,45 +1,15 @@
-import type {
-  ConversationMessage,
-  ConversationSummary,
-} from '@everyone-agent/shared'
-import type {
-  ChatAttachment,
-  ChatConversation,
-  ChatMessage,
-  ModelOption,
-  ThemeMode,
-} from '@/types/chat'
+import type { ConversationMessage } from '@everyone-agent/shared'
+import type { ChatAttachment, ChatConversation, ChatMessage, ThemeMode } from '@/types/chat'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { apiJson } from '@/utils/request'
+import {
+  deleteConversation as deleteConversationApi,
+  getConversationList,
+  getConversationMessages,
+  updateConversation as updateConversationApi,
+  updateMessageFeedback as updateMessageFeedbackApi,
+} from '@/api/conversation'
 import { streamSseRequest } from '@/utils/stream'
-
-export const AVAILABLE_MODELS: ModelOption[] = [
-  {
-    id: 'gpt-4o',
-    name: 'GPT-4o',
-    description: '适合绝大多数日常问答、写作与多模态任务',
-  },
-  {
-    id: 'gpt-4.1',
-    name: 'GPT-4.1',
-    badge: 'New',
-    description: '更强的长上下文指令遵循与工程代码能力',
-  },
-  {
-    id: 'o3-mini',
-    name: 'o3-mini',
-    badge: '推理',
-    description: '展示完整思考链，擅长复杂架构设计与逻辑推理',
-    supportsReasoning: true,
-  },
-  {
-    id: 'gpt-4o-mini',
-    name: 'GPT-4o mini',
-    badge: '轻量',
-    description: '响应极快、成本更低，适合轻量高频交互',
-  },
-]
 
 function uid(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
@@ -53,7 +23,6 @@ function toClientMessage(msg: ConversationMessage): ChatMessage {
     reasoning: msg.reasoning,
     reasoningDurationMs: msg.reasoningDurationMs,
     attachments: msg.attachments,
-    modelId: msg.modelId,
     feedback: msg.feedback ?? null,
     createdAt: msg.createdAt,
   }
@@ -64,9 +33,6 @@ export const useChatStore = defineStore(
   () => {
     const conversations = ref<ChatConversation[]>([])
     const activeConversationId = ref<string | null>(null)
-    const selectedModelId = ref<string>('gpt-4o')
-    const webSearchEnabled = ref<boolean>(false)
-    const deepThinkEnabled = ref<boolean>(false)
     const sidebarOpen = ref<boolean>(true)
     const theme = ref<ThemeMode>('light')
 
@@ -79,17 +45,13 @@ export const useChatStore = defineStore(
     let activeAbortController: AbortController | null = null
 
     const activeConversation = computed<ChatConversation | null>(() => {
-      if (!activeConversationId.value)
+      if (!activeConversationId.value) {
         return null
+      }
       return (
         conversations.value.find(c => c.id === activeConversationId.value)
         ?? null
       )
-    })
-
-    const currentModel = computed<ModelOption>(() => {
-      const modelId = activeConversation.value?.modelId || selectedModelId.value
-      return AVAILABLE_MODELS.find(m => m.id === modelId)!
     })
 
     const sortedConversations = computed<ChatConversation[]>(() => {
@@ -122,13 +84,6 @@ export const useChatStore = defineStore(
       sidebarOpen.value = open
     }
 
-    function setModel(modelId: string) {
-      selectedModelId.value = modelId
-      if (activeConversation.value) {
-        activeConversation.value.modelId = modelId
-      }
-    }
-
     function resetWorkspace() {
       stopGeneration()
       conversations.value = []
@@ -139,9 +94,7 @@ export const useChatStore = defineStore(
     async function fetchConversations(): Promise<void> {
       isLoadingConversations.value = true
       try {
-        const list = await apiJson<ConversationSummary[]>(
-          '/api/conversations?limit=50',
-        )
+        const list = await getConversationList({ limit: 50 })
 
         const existingMap = new Map(
           conversations.value.map(c => [c.id, c.messages]),
@@ -150,7 +103,6 @@ export const useChatStore = defineStore(
         conversations.value = list.map(item => ({
           id: item.id,
           title: item.title,
-          modelId: item.modelId,
           pinned: item.pinned,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
@@ -170,13 +122,12 @@ export const useChatStore = defineStore(
     }
 
     async function fetchMessages(conversationId: string): Promise<void> {
-      if (conversationId.startsWith('temp_'))
+      if (conversationId.startsWith('temp_')) {
         return
+      }
       isLoadingMessages.value = true
       try {
-        const rows = await apiJson<ConversationMessage[]>(
-          `/api/conversations/${encodeURIComponent(conversationId)}/messages`,
-        )
+        const rows = await getConversationMessages(conversationId)
         const target = conversations.value.find(c => c.id === conversationId)
         if (target) {
           target.messages = rows.map(toClientMessage)
@@ -200,10 +151,10 @@ export const useChatStore = defineStore(
         stopGeneration()
       }
       const target = conversations.value.find(c => c.id === id)
-      if (!target)
+      if (!target) {
         return
+      }
       activeConversationId.value = target.id
-      selectedModelId.value = target.modelId
 
       if (!loadedConversationIds.has(id) && target.messages.length === 0) {
         await fetchMessages(id)
@@ -221,60 +172,52 @@ export const useChatStore = defineStore(
       }
 
       if (!id.startsWith('temp_')) {
-        await apiJson(`/api/conversations/${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-        }).catch(() => undefined)
+        await deleteConversationApi(id).catch(() => undefined)
       }
     }
 
     async function renameConversation(id: string, title: string) {
       const trimmed = title.trim()
-      if (!trimmed)
+      if (!trimmed) {
         return
+      }
       const target = conversations.value.find(c => c.id === id)
       if (target) {
         target.title = trimmed
       }
       if (!id.startsWith('temp_')) {
-        await apiJson(`/api/conversations/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ title: trimmed }),
-        }).catch(() => undefined)
+        await updateConversationApi(id, { title: trimmed }).catch(() => undefined)
       }
     }
 
     async function togglePinConversation(id: string) {
       const target = conversations.value.find(c => c.id === id)
-      if (!target)
+      if (!target) {
         return
+      }
       target.pinned = !target.pinned
       if (!id.startsWith('temp_')) {
-        await apiJson(`/api/conversations/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ pinned: target.pinned }),
-        }).catch(() => undefined)
+        await updateConversationApi(id, { pinned: target.pinned }).catch(() => undefined)
       }
     }
 
     async function setMessageFeedback(messageId: string, feedback: 'up' | 'down') {
       const conv = activeConversation.value
-      if (!conv)
+      if (!conv) {
         return
+      }
       const msg = conv.messages.find(m => m.id === messageId)
-      if (!msg)
+      if (!msg) {
         return
+      }
       msg.feedback = msg.feedback === feedback
         ? null
         : feedback
 
       if (!conv.id.startsWith('temp_') && !messageId.startsWith('local_')) {
-        await apiJson(
-          `/api/conversations/${encodeURIComponent(conv.id)}/messages/${encodeURIComponent(messageId)}/feedback`,
-          {
-            method: 'PATCH',
-            body: JSON.stringify({ feedback: msg.feedback }),
-          },
-        ).catch(() => undefined)
+        await updateMessageFeedbackApi(conv.id, messageId, {
+          feedback: msg.feedback,
+        }).catch(() => undefined)
       }
     }
 
@@ -292,8 +235,9 @@ export const useChatStore = defineStore(
           lastMsg.isStreaming = false
           if (lastMsg.toolCalls) {
             lastMsg.toolCalls.forEach((t) => {
-              if (t.status === 'running')
+              if (t.status === 'running') {
                 t.status = 'done'
+              }
             })
           }
         }
@@ -314,7 +258,6 @@ export const useChatStore = defineStore(
         content: '',
         reasoning: '',
         toolCalls: [],
-        modelId: conversation.modelId,
         feedback: null,
         createdAt: Date.now(),
         isStreaming: true,
@@ -337,9 +280,6 @@ export const useChatStore = defineStore(
 
         const body: Record<string, unknown> = {
           content: prompt,
-          modelId: conversation.modelId,
-          webSearch: webSearchEnabled.value,
-          deepThink: deepThinkEnabled.value,
           attachments,
         }
         if (threadId) {
@@ -382,8 +322,9 @@ export const useChatStore = defineStore(
               const call = targetMsg.toolCalls?.find(t => t.id === event.toolCallId)
               if (call) {
                 call.status = event.status
-                if (event.summary)
+                if (event.summary) {
                   call.summary = event.summary
+                }
               }
             }
             else if (event.type === 'token') {
@@ -425,8 +366,9 @@ export const useChatStore = defineStore(
       attachments: ChatAttachment[] = [],
     ) {
       const content = rawContent.trim()
-      if ((!content && attachments.length === 0) || isStreaming.value)
+      if ((!content && attachments.length === 0) || isStreaming.value) {
         return
+      }
 
       let isNewConversation = false
       let conversation = activeConversation.value
@@ -440,7 +382,6 @@ export const useChatStore = defineStore(
             titleSource.slice(0, 28) + (titleSource.length > 28
               ? '…'
               : ''),
-          modelId: selectedModelId.value,
           pinned: false,
           messages: [],
           createdAt: now,
@@ -473,15 +414,18 @@ export const useChatStore = defineStore(
     }
 
     async function regenerateMessage(assistantMessageId: string) {
-      if (isStreaming.value)
+      if (isStreaming.value) {
         return
+      }
       const conv = activeConversation.value
-      if (!conv)
+      if (!conv) {
         return
+      }
 
       const idx = conv.messages.findIndex(m => m.id === assistantMessageId)
-      if (idx === -1)
+      if (idx === -1) {
         return
+      }
 
       let userPrompt = ''
       for (let i = idx - 1; i >= 0; i--) {
@@ -490,8 +434,9 @@ export const useChatStore = defineStore(
           break
         }
       }
-      if (!userPrompt)
+      if (!userPrompt) {
         return
+      }
 
       conv.messages.splice(idx)
       await runAssistantStream(conv, userPrompt)
@@ -502,15 +447,18 @@ export const useChatStore = defineStore(
       newContent: string,
     ) {
       const trimmed = newContent.trim()
-      if (!trimmed || isStreaming.value)
+      if (!trimmed || isStreaming.value) {
         return
+      }
       const conv = activeConversation.value
-      if (!conv)
+      if (!conv) {
         return
+      }
 
       const idx = conv.messages.findIndex(m => m.id === messageId)
-      if (idx === -1)
+      if (idx === -1) {
         return
+      }
 
       const target = conv.messages[idx]!
       target.content = trimmed
@@ -524,10 +472,6 @@ export const useChatStore = defineStore(
       activeConversationId,
       activeConversation,
       sortedConversations,
-      selectedModelId,
-      currentModel,
-      webSearchEnabled,
-      deepThinkEnabled,
       sidebarOpen,
       theme,
       isStreaming,
@@ -537,7 +481,6 @@ export const useChatStore = defineStore(
       toggleTheme,
       toggleSidebar,
       setSidebarOpen,
-      setModel,
       resetWorkspace,
       fetchConversations,
       fetchMessages,
@@ -557,9 +500,6 @@ export const useChatStore = defineStore(
     persist: {
       key: 'everyone-agent-chat',
       pick: [
-        'selectedModelId',
-        'webSearchEnabled',
-        'deepThinkEnabled',
         'sidebarOpen',
         'theme',
       ],

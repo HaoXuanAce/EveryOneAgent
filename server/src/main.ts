@@ -21,9 +21,7 @@ async function bootstrap() {
   }
 
   app.enableCors({
-    origin: config.corsOrigins.includes('*')
-      ? true
-      : config.corsOrigins,
+    origin: true,
     credentials: true,
     exposedHeaders: [REQUEST_ID_HEADER],
   })
@@ -36,7 +34,7 @@ async function bootstrap() {
     ? `/${config.apiPrefix}`
     : ''
   logger.log(
-    `Server listening on http://localhost:${config.port}${prefixPath} [${config.nodeEnv}] (jsonLog=${config.logJson})`,
+    `服务已启动：http://localhost:${config.port}${prefixPath} [环境=${config.nodeEnv}, JSON日志=${config.logJson}]`,
     'Bootstrap',
   )
 }

@@ -2,11 +2,7 @@ import type { AuthUser } from '../../common'
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common'
 import { CurrentUser, Public } from '../../common'
 import { AuthService } from './auth.service'
-import {
-  LoginRequestDto,
-  RefreshTokenRequestDto,
-  RegisterRequestDto,
-} from './dto/auth.dto'
+import { LoginRequestDto, RefreshTokenRequestDto, RegisterRequestDto } from './dto/auth.dto'
 
 @Controller('auth')
 export class AuthController {

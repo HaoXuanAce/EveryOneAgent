@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 /**
- * LangGraph Time Travel 会话分叉请求校验 Schema（与 `ForkCheckpointDto` 对应）
+ * LangGraph Time Travel 会话分叉请求校验 Schema（与 `ForkCheckpoint` 对应）
  */
-export const ForkCheckpointDtoSchema = z.object({
+export const ForkCheckpointSchema = z.object({
   threadId: z.string().min(1, 'threadId 不能为空'),
   checkpointId: z.string().min(1, 'checkpointId 不能为空'),
   asNode: z.string().min(1).optional(),

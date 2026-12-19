@@ -1,9 +1,5 @@
 import { UserRoleSchema } from '@everyone-agent/shared'
-import {
-  MessagesValue,
-  StateSchema,
-  UntrackedValue,
-} from '@langchain/langgraph'
+import { MessagesValue, StateSchema, UntrackedValue } from '@langchain/langgraph'
 import { z } from 'zod'
 
 /** 1. Input DTO Schema（三层 DTO 隔离） */
@@ -31,9 +27,6 @@ export const MasterContextSchema = z.object({
   userId: z.string(),
   userRole: UserRoleSchema,
   tenantId: z.string().default('default'),
-  modelId: z.string().default('gpt-4o'),
-  webSearch: z.boolean().default(false),
-  deepThink: z.boolean().default(false),
   requestId: z.string(),
 })
 

@@ -1,12 +1,6 @@
-import {
-  LoginDtoSchema,
-  RefreshTokenDtoSchema,
-  RegisterDtoSchema,
-} from '@everyone-agent/shared'
+import { LoginSchema, RefreshTokenSchema, RegisterSchema } from '@everyone-agent/shared'
 import { createZodDto } from '../../../common'
 
-export class RegisterRequestDto extends createZodDto(RegisterDtoSchema) {}
-export class LoginRequestDto extends createZodDto(LoginDtoSchema) {}
-export class RefreshTokenRequestDto extends createZodDto(
-  RefreshTokenDtoSchema,
-) {}
+export class RegisterRequestDto extends createZodDto(RegisterSchema) {}
+export class LoginRequestDto extends createZodDto(LoginSchema) {}
+export class RefreshTokenRequestDto extends createZodDto(RefreshTokenSchema) {}

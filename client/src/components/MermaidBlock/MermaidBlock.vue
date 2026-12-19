@@ -1,120 +1,3 @@
-<script setup lang="ts">
-import {
-  CheckIcon,
-  CodeIcon,
-  CopyIcon,
-  EyeIcon,
-  GitBranchIcon,
-  LoaderCircleIcon,
-  TriangleAlertIcon,
-} from '@lucide/vue'
-import mermaid from 'mermaid'
-import { computed, ref, watch } from 'vue'
-
-const {
-  code,
-  isClosed,
-  title = 'Mermaid 拓扑图',
-} = defineProps<{
-  code: string
-  isClosed: boolean
-  title?: string
-}>()
-
-const MAX_SVG_CACHE_SIZE = 200
-const svgCache = new Map<string, string>()
-let mermaidInitialized = false
-let renderUidCounter = 0
-
-function ensureMermaidInit() {
-  if (mermaidInitialized)
-    return
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: 'strict',
-    theme: 'neutral',
-  })
-  mermaidInitialized = true
-}
-
-const renderedSvg = ref('')
-const renderError = ref<string | null>(null)
-const isRendering = ref(false)
-const viewMode = ref<'diagram' | 'source'>('diagram')
-const copied = ref(false)
-
-const normalizedCode = computed(() => code.trim())
-
-async function renderDiagram() {
-  const source = normalizedCode.value
-  if (!isClosed || !source)
-    return
-
-  const cached = svgCache.get(source)
-  if (cached) {
-    renderedSvg.value = cached
-    renderError.value = null
-    return
-  }
-
-  ensureMermaidInit()
-  isRendering.value = true
-  renderError.value = null
-
-  try {
-    const id = `mermaid_svg_${++renderUidCounter}_${Date.now()}`
-    const { svg } = await mermaid.render(id, source)
-
-    if (svgCache.size >= MAX_SVG_CACHE_SIZE) {
-      const oldestKey = svgCache.keys().next().value
-      if (oldestKey !== undefined) {
-        svgCache.delete(oldestKey)
-      }
-    }
-    svgCache.set(source, svg)
-    renderedSvg.value = svg
-  }
-  catch (err) {
-    renderError.value = err instanceof Error
-      ? err.message
-      : 'Mermaid 语法解析失败'
-    renderedSvg.value = ''
-  }
-  finally {
-    isRendering.value = false
-  }
-}
-
-watch(
-  () => [isClosed, normalizedCode.value] as const,
-  ([closed]) => {
-    if (closed) {
-      void renderDiagram()
-    }
-  },
-  { immediate: true },
-)
-
-function toggleViewMode() {
-  viewMode.value = viewMode.value === 'diagram'
-    ? 'source'
-    : 'diagram'
-}
-
-async function copySource() {
-  try {
-    await navigator.clipboard.writeText(code)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  }
-  catch {
-    // ignore clipboard errors
-  }
-}
-</script>
-
 <template>
   <div class="my-4 w-full overflow-hidden rounded-xl border border-border bg-card">
     <!-- Header Bar -->
@@ -180,6 +63,125 @@ async function copySource() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import {
+  CheckIcon,
+  CodeIcon,
+  CopyIcon,
+  EyeIcon,
+  GitBranchIcon,
+  LoaderCircleIcon,
+  TriangleAlertIcon,
+} from '@lucide/vue'
+import mermaid from 'mermaid'
+import { computed, ref, watch } from 'vue'
+
+const {
+  code,
+  isClosed,
+  title = 'Mermaid 拓扑图',
+} = defineProps<{
+  code: string
+  isClosed: boolean
+  title?: string
+}>()
+
+const MAX_SVG_CACHE_SIZE = 200
+const svgCache = new Map<string, string>()
+let mermaidInitialized = false
+let renderUidCounter = 0
+
+function ensureMermaidInit() {
+  if (mermaidInitialized) {
+    return
+  }
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'neutral',
+  })
+  mermaidInitialized = true
+}
+
+const renderedSvg = ref('')
+const renderError = ref<string | null>(null)
+const isRendering = ref(false)
+const viewMode = ref<'diagram' | 'source'>('diagram')
+const copied = ref(false)
+
+const normalizedCode = computed(() => code.trim())
+
+async function renderDiagram() {
+  const source = normalizedCode.value
+  if (!isClosed || !source) {
+    return
+  }
+
+  const cached = svgCache.get(source)
+  if (cached) {
+    renderedSvg.value = cached
+    renderError.value = null
+    return
+  }
+
+  ensureMermaidInit()
+  isRendering.value = true
+  renderError.value = null
+
+  try {
+    const id = `mermaid_svg_${++renderUidCounter}_${Date.now()}`
+    const { svg } = await mermaid.render(id, source)
+
+    if (svgCache.size >= MAX_SVG_CACHE_SIZE) {
+      const oldestKey = svgCache.keys().next().value
+      if (oldestKey !== undefined) {
+        svgCache.delete(oldestKey)
+      }
+    }
+    svgCache.set(source, svg)
+    renderedSvg.value = svg
+  }
+  catch (err) {
+    renderError.value = err instanceof Error
+      ? err.message
+      : 'Mermaid 语法解析失败'
+    renderedSvg.value = ''
+  }
+  finally {
+    isRendering.value = false
+  }
+}
+
+watch(
+  () => [isClosed, normalizedCode.value] as const,
+  ([closed]) => {
+    if (closed) {
+      void renderDiagram()
+    }
+  },
+  { immediate: true },
+)
+
+function toggleViewMode() {
+  viewMode.value = viewMode.value === 'diagram'
+    ? 'source'
+    : 'diagram'
+}
+
+async function copySource() {
+  try {
+    await navigator.clipboard.writeText(code)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  }
+  catch {
+  // ignore clipboard errors
+  }
+}
+</script>
 
 <style scoped>
 .mermaid-svg-wrap :deep(svg) {

@@ -8,7 +8,4 @@ export * from './middleware'
 export * from './pipes'
 export { AppLogger } from './utils/app-logger.service'
 export { hashPassword, sha256Hex, verifyPassword } from './utils/crypto.util'
-export {
-  RequestContext,
-  type RequestContextStore,
-} from './utils/request-context'
+export { RequestContext, type RequestContextStore } from './utils/request-context'

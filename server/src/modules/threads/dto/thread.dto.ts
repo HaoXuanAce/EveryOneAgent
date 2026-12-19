@@ -1,14 +1,12 @@
 import {
   ListConversationsQuerySchema,
   MessageFeedbackSchema,
-  UpdateConversationDtoSchema,
+  UpdateConversationSchema,
 } from '@everyone-agent/shared'
 import { z } from 'zod'
 import { createZodDto } from '../../../common'
 
-export class UpdateThreadRequestDto extends createZodDto(
-  UpdateConversationDtoSchema,
-) {}
+export class UpdateThreadRequestDto extends createZodDto(UpdateConversationSchema) {}
 
 export class ListThreadsQueryDto extends createZodDto(
   ListConversationsQuerySchema,

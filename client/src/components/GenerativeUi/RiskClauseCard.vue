@@ -1,66 +1,6 @@
-<script setup lang="ts">
-import type { RiskLevel } from '@/types/agent-ui'
-import {
-  CheckIcon,
-  CopyIcon,
-  ShieldAlertIcon,
-  SparklesIcon,
-} from '@lucide/vue'
-import { ref } from 'vue'
-
-const props = withDefaults(
-  defineProps<{
-    title: string
-    riskLevel: RiskLevel
-    clauseRef?: string
-    excerpt: string
-    matchedPolicies?: string[]
-    suggestion: string
-  }>(),
-  {
-    matchedPolicies: () => [],
-  },
-)
-
-const RISK_BORDER_MAP: Record<RiskLevel, string> = {
-  HIGH: 'border-l-rose-500',
-  MEDIUM: 'border-l-amber-500',
-  LOW: 'border-l-emerald-500',
-}
-
-const RISK_BADGE_MAP: Record<RiskLevel, string> = {
-  HIGH: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-  MEDIUM: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  LOW: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-}
-
-const RISK_LABEL_MAP: Record<RiskLevel, string> = {
-  HIGH: '高风险',
-  MEDIUM: '中风险',
-  LOW: '低风险',
-}
-
-const copied = ref(false)
-
-async function copySuggestion() {
-  if (!props.suggestion)
-    return
-  try {
-    await navigator.clipboard.writeText(props.suggestion)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  }
-  catch {
-    // ignore clipboard errors
-  }
-}
-</script>
-
 <template>
   <div
-    class="my-3 w-full overflow-hidden rounded-xl border border-border border-l-4 bg-card p-4 text-card-foreground shadow-xs"
+    class="my-3 w-full overflow-hidden rounded-xl border border-l-4 border-border bg-card p-4 text-card-foreground shadow-xs"
     :class="RISK_BORDER_MAP[riskLevel]"
   >
     <!-- Header -->
@@ -134,3 +74,59 @@ async function copySuggestion() {
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import type { RiskLevel } from '@/types/agent-ui'
+import { CheckIcon, CopyIcon, ShieldAlertIcon, SparklesIcon } from '@lucide/vue'
+import { ref } from 'vue'
+
+const props = withDefaults(
+  defineProps<{
+    title: string
+    riskLevel: RiskLevel
+    clauseRef?: string
+    excerpt: string
+    matchedPolicies?: string[]
+    suggestion: string
+  }>(),
+  {
+    matchedPolicies: () => [],
+  },
+)
+
+const RISK_BORDER_MAP: Record<RiskLevel, string> = {
+  HIGH: 'border-l-rose-500',
+  MEDIUM: 'border-l-amber-500',
+  LOW: 'border-l-emerald-500',
+}
+
+const RISK_BADGE_MAP: Record<RiskLevel, string> = {
+  HIGH: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+  MEDIUM: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+  LOW: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+}
+
+const RISK_LABEL_MAP: Record<RiskLevel, string> = {
+  HIGH: '高风险',
+  MEDIUM: '中风险',
+  LOW: '低风险',
+}
+
+const copied = ref(false)
+
+async function copySuggestion() {
+  if (!props.suggestion) {
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(props.suggestion)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  }
+  catch {
+  // ignore clipboard errors
+  }
+}
+</script>

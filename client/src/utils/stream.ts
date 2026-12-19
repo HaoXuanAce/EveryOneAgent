@@ -1,9 +1,56 @@
 import type { ApiErrorResponse, SseEvent } from '@everyone-agent/shared'
-import {
-  LAST_EVENT_ID_HEADER,
-  REQUEST_ID_HEADER,
-} from '@everyone-agent/shared'
-import { ApiRequestError, authFetch, createRequestId } from './request'
+import { LAST_EVENT_ID_HEADER, REQUEST_ID_HEADER } from '@everyone-agent/shared'
+import { useAuthStore } from '@/stores/auth'
+import { ApiRequestError } from './request'
+
+export function createRequestId(): string {
+  return crypto.randomUUID()
+}
+
+export interface AuthFetchOptions extends RequestInit {
+  requestId?: string
+}
+
+/**
+ * SSE 专用鉴权 Fetch 封装（Axios 浏览器端不支持 fetch ReadableStream 流式消费）：
+ * - 自动注入 x-request-id 与 Bearer Access Token
+ * - 遇到 401 时并发无感刷新双 Token 并自动重试一次
+ */
+export async function authFetch(
+  input: string,
+  options: AuthFetchOptions = {},
+): Promise<Response> {
+  const { requestId = createRequestId(), ...init } = options
+  const authStore = useAuthStore()
+
+  const buildHeaders = (token?: string | null): Headers => {
+    const headers = new Headers(init.headers)
+    if (!headers.has(REQUEST_ID_HEADER)) {
+      headers.set(REQUEST_ID_HEADER, requestId)
+    }
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`)
+    }
+    return headers
+  }
+
+  let response = await fetch(input, {
+    ...init,
+    headers: buildHeaders(authStore.accessToken),
+  })
+
+  if (response.status === 401 && authStore.refreshToken) {
+    const refreshed = await authStore.refreshTokens()
+    if (refreshed && authStore.accessToken) {
+      response = await fetch(input, {
+        ...init,
+        headers: buildHeaders(authStore.accessToken),
+      })
+    }
+  }
+
+  return response
+}
 
 export interface StreamSseOptions {
   url: string
@@ -15,11 +62,10 @@ export interface StreamSseOptions {
 }
 
 /**
- * 唯一统一的生产级 Fetch POST SSE 流式客户端（严禁使用原生 EventSource）：
+ * 生产级 Fetch POST SSE 流式客户端（严禁使用原生 EventSource）：
  * - 支持 POST JSON Body、Bearer 鉴权（自动无感刷新）、x-request-id 与 Last-Event-ID
  * - 支持 AbortController 随时停止生成
- * - 跨分片安全解析 SSE 帧并使用共享 `isSseEvent` 校验
- * - finally 严格释放 ReadableStream reader，防止长连接内存泄漏
+ * - 跨分片安全解析 SSE 帧，finally 严格释放 ReadableStream reader
  */
 export async function streamSseRequest(options: StreamSseOptions): Promise<void> {
   const requestId = options.requestId ?? createRequestId()
@@ -60,8 +106,9 @@ export async function streamSseRequest(options: StreamSseOptions): Promise<void>
     const dataLines: string[] = []
 
     for (const line of lines) {
-      if (!line || line.startsWith(':'))
+      if (!line || line.startsWith(':')) {
         continue
+      }
       if (line.startsWith('id:')) {
         eventId = line.slice(3).trim()
       }
@@ -70,8 +117,9 @@ export async function streamSseRequest(options: StreamSseOptions): Promise<void>
       }
     }
 
-    if (dataLines.length === 0)
+    if (dataLines.length === 0) {
       return
+    }
 
     const parsed = JSON.parse(dataLines.join('\n')) as SseEvent
     options.onEvent(parsed, eventId ?? parsed.id)

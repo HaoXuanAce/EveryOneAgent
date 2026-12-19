@@ -1,126 +1,3 @@
-<script setup lang="ts">
-import type { ChatMessage } from '@/types/chat'
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CopyIcon,
-  FileTextIcon,
-  GlobeIcon,
-  LoaderCircleIcon,
-  PencilIcon,
-  RotateCcwIcon,
-  ThumbsDownIcon,
-  ThumbsUpIcon,
-} from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { useChatStore } from '@/stores/chat'
-import { renderMarkdownBlocks } from '@/utils/markdown'
-
-const props = defineProps<{
-  message: ChatMessage
-  isLast: boolean
-}>()
-
-const chatStore = useChatStore()
-
-const copied = ref(false)
-const isEditing = ref(false)
-const editText = ref('')
-const editTextareaRef = ref<HTMLTextAreaElement | null>(null)
-const reasoningExpanded = ref(false)
-
-// Auto-expand reasoning while actively streaming reasoning before answer starts
-watch(
-  () => [
-    props.message.isStreaming,
-    Boolean(props.message.reasoning),
-    Boolean(props.message.content),
-  ],
-  ([streaming, hasReasoning, hasContent]) => {
-    if (streaming && hasReasoning && !hasContent) {
-      reasoningExpanded.value = true
-    }
-    else if (!streaming && hasReasoning && hasContent) {
-      reasoningExpanded.value = false
-    }
-  },
-  { immediate: true },
-)
-
-const renderedBlocks = computed(() => renderMarkdownBlocks(props.message.content))
-
-const reasoningLabel = computed(() => {
-  if (props.message.isStreaming && !props.message.content) {
-    return '正在思考…'
-  }
-  const ms = props.message.reasoningDurationMs
-  if (ms && ms > 0) {
-    const sec = Math.max(1, Math.round(ms / 1000))
-    return `已思考 ${sec} 秒`
-  }
-  return '思考过程'
-})
-
-async function copyMessage() {
-  try {
-    await navigator.clipboard.writeText(props.message.content)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1800)
-  }
-  catch {
-    // ignore clipboard errors
-  }
-}
-
-async function handleMarkdownClick(e: MouseEvent) {
-  const target = e.target as HTMLElement | null
-  const btn = target?.closest<HTMLButtonElement>('button[data-copy-code]')
-  if (!btn)
-    return
-
-  const raw = decodeURIComponent(btn.dataset.copyCode || '')
-  try {
-    await navigator.clipboard.writeText(raw)
-    const original = btn.textContent
-    btn.textContent = '已复制'
-    setTimeout(() => {
-      btn.textContent = original || '复制代码'
-    }, 1600)
-  }
-  catch {
-    // ignore clipboard errors
-  }
-}
-
-function startEdit() {
-  editText.value = props.message.content
-  isEditing.value = true
-  nextTick(() => {
-    editTextareaRef.value?.focus()
-  })
-}
-
-function cancelEdit() {
-  isEditing.value = false
-}
-
-function submitEdit() {
-  const next = editText.value.trim()
-  if (!next)
-    return
-  isEditing.value = false
-  chatStore.editUserMessageAndResend(props.message.id, next)
-}
-</script>
-
 <template>
   <!-- USER MESSAGE -->
   <article
@@ -362,3 +239,124 @@ function submitEdit() {
     </div>
   </article>
 </template>
+
+<script setup lang="ts">
+import type { ChatMessage } from '@/types/chat'
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  FileTextIcon,
+  GlobeIcon,
+  LoaderCircleIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+} from '@lucide/vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useChatStore } from '@/stores/chat'
+import { renderMarkdownBlocks } from '@/utils/markdown'
+
+const props = defineProps<{
+  message: ChatMessage
+  isLast: boolean
+}>()
+
+const chatStore = useChatStore()
+
+const copied = ref(false)
+const isEditing = ref(false)
+const editText = ref('')
+const editTextareaRef = ref<HTMLTextAreaElement | null>(null)
+const reasoningExpanded = ref(false)
+
+// Auto-expand reasoning while actively streaming reasoning before answer starts
+watch(
+  () => [
+    props.message.isStreaming,
+    Boolean(props.message.reasoning),
+    Boolean(props.message.content),
+  ],
+  ([streaming, hasReasoning, hasContent]) => {
+    if (streaming && hasReasoning && !hasContent) {
+      reasoningExpanded.value = true
+    }
+    else if (!streaming && hasReasoning && hasContent) {
+      reasoningExpanded.value = false
+    }
+  },
+  { immediate: true },
+)
+
+const renderedBlocks = computed(() => renderMarkdownBlocks(props.message.content))
+
+const reasoningLabel = computed(() => {
+  if (props.message.isStreaming && !props.message.content) {
+    return '正在思考…'
+  }
+  const ms = props.message.reasoningDurationMs
+  if (ms && ms > 0) {
+    const sec = Math.max(1, Math.round(ms / 1000))
+    return `已思考 ${sec} 秒`
+  }
+  return '思考过程'
+})
+
+async function copyMessage() {
+  try {
+    await navigator.clipboard.writeText(props.message.content)
+    copied.value = true
+    setTimeout(() => {
+      copied.value = false
+    }, 1800)
+  }
+  catch {
+  // ignore clipboard errors
+  }
+}
+
+async function handleMarkdownClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  const btn = target?.closest<HTMLButtonElement>('button[data-copy-code]')
+  if (!btn) {
+    return
+  }
+
+  const raw = decodeURIComponent(btn.dataset.copyCode || '')
+  try {
+    await navigator.clipboard.writeText(raw)
+    const original = btn.textContent
+    btn.textContent = '已复制'
+    setTimeout(() => {
+      btn.textContent = original || '复制代码'
+    }, 1600)
+  }
+  catch {
+    // ignore clipboard errors
+  }
+}
+
+function startEdit() {
+  editText.value = props.message.content
+  isEditing.value = true
+  nextTick(() => {
+    editTextareaRef.value?.focus()
+  })
+}
+
+function cancelEdit() {
+  isEditing.value = false
+}
+
+function submitEdit() {
+  const next = editText.value.trim()
+  if (!next) {
+    return
+  }
+  isEditing.value = false
+  chatStore.editUserMessageAndResend(props.message.id, next)
+}
+</script>
