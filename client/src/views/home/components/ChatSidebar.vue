@@ -15,14 +15,14 @@
 
   <!-- Sidebar Container -->
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex h-full w-[260px] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ease-out md:static"
+    class="fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ease-out md:static"
     :class="
       chatStore.sidebarOpen
-        ? 'translate-x-0 md:w-[260px]'
+        ? 'translate-x-0 md:w-64'
         : '-translate-x-full md:w-0 md:translate-x-0 md:overflow-hidden'
     "
   >
-    <div class="flex h-full w-[260px] flex-col">
+    <div class="flex h-full w-64 flex-col">
       <!-- Top Brand & Collapse Row -->
       <div class="flex h-14 shrink-0 items-center justify-between px-3">
         <button
@@ -35,7 +35,7 @@
           <svg
             viewBox="0 0 24 24"
             fill="none"
-            class="size-[22px]"
+            class="size-6"
             stroke="currentColor"
             stroke-width="1.8"
             stroke-linecap="round"
@@ -54,7 +54,7 @@
               aria-label="收起侧边栏"
               @click="chatStore.toggleSidebar()"
             >
-              <PanelLeftCloseIcon class="size-[19px]" />
+              <PanelLeftCloseIcon class="size-5" />
             </button>
           </TooltipTrigger>
           <TooltipContent side="right">
@@ -67,7 +67,7 @@
       <div class="flex flex-col gap-0.5 px-2.5 pb-2">
         <button
           type="button"
-          class="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+          class="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
           @click="handleNewChat"
         >
           <SquarePenIcon class="size-4 shrink-0 text-muted-foreground" />
@@ -76,14 +76,14 @@
 
         <button
           type="button"
-          class="flex h-9 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-[14px] text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
+          class="flex h-9 w-full cursor-pointer items-center justify-between rounded-lg px-2.5 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
           @click="emit('openSearch')"
         >
           <span class="flex items-center gap-2.5">
             <SearchIcon class="size-4 shrink-0 text-muted-foreground" />
             <span>搜索聊天</span>
           </span>
-          <kbd class="hidden rounded bg-black/[0.05] px-1.5 py-0.5 text-[11px] text-muted-foreground sm:inline dark:bg-white/[0.08]">
+          <kbd class="hidden rounded bg-black/5 px-1.5 py-0.5 text-xs text-muted-foreground sm:inline dark:bg-white/10">
             ⌘K
           </kbd>
         </button>
@@ -96,7 +96,7 @@
         </div>
 
         <div v-for="group in groupedConversations" :key="group.label" class="mb-4">
-          <div class="px-2.5 pb-1.5 text-[11.5px] font-medium text-muted-foreground/85">
+          <div class="px-2.5 pb-1.5 text-xs font-medium text-muted-foreground/85">
             {{ group.label }}
           </div>
 
@@ -104,7 +104,7 @@
             <div
               v-for="conv in group.items"
               :key="conv.id"
-              class="group relative flex h-9 cursor-pointer items-center rounded-lg px-2.5 text-[13.5px] transition-colors"
+              class="group relative flex h-9 cursor-pointer items-center rounded-lg px-2.5 text-sm transition-colors"
               :class="
                 chatStore.activeConversationId === conv.id
                   ? 'bg-sidebar-accent font-medium text-foreground'
@@ -118,7 +118,7 @@
                 ref="renameInputRef"
                 v-model="editingTitle"
                 type="text"
-                class="w-full rounded bg-background px-1.5 py-0.5 text-[13.5px] text-foreground ring-1 ring-ring focus:outline-none"
+                class="w-full rounded bg-background px-1.5 py-0.5 text-sm text-foreground ring-1 ring-ring focus:outline-none"
                 @click.stop
                 @keydown.enter="commitRename"
                 @keydown.esc="cancelRename"
@@ -144,14 +144,14 @@
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="right" class="w-40 rounded-xl p-1">
                     <DropdownMenuItem
-                      class="cursor-pointer gap-2 rounded-lg text-[13px]"
+                      class="cursor-pointer gap-2 rounded-lg text-sm"
                       @click.stop="startRename(conv)"
                     >
                       <PencilIcon class="size-3.5" />
                       <span>重命名</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      class="cursor-pointer gap-2 rounded-lg text-[13px]"
+                      class="cursor-pointer gap-2 rounded-lg text-sm"
                       @click.stop="chatStore.togglePinConversation(conv.id)"
                     >
                       <PinOffIcon v-if="conv.pinned" class="size-3.5" />
@@ -160,7 +160,7 @@
                     </DropdownMenuItem>
                     <DropdownMenuSeparator class="my-1" />
                     <DropdownMenuItem
-                      class="cursor-pointer gap-2 rounded-lg text-[13px] text-destructive focus:text-destructive"
+                      class="cursor-pointer gap-2 rounded-lg text-sm text-destructive focus:text-destructive"
                       @click.stop="chatStore.deleteConversation(conv.id)"
                     >
                       <Trash2Icon class="size-3.5" />
@@ -186,17 +186,17 @@
           </Avatar>
           <div class="flex min-w-0 flex-1 flex-col">
             <div class="flex items-center gap-1.5">
-              <span class="truncate text-[13.5px] leading-tight font-medium">
+              <span class="truncate text-sm leading-tight font-medium">
                 {{ authStore.user?.displayName || 'EveryOneAgent' }}
               </span>
               <span
                 v-if="authStore.user?.role"
-                class="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase"
+                class="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-muted-foreground uppercase"
               >
                 {{ authStore.user.role }}
               </span>
             </div>
-            <span class="truncate text-[11.5px] text-muted-foreground">
+            <span class="truncate text-xs text-muted-foreground">
               {{ authStore.user?.email || 'Enterprise Workspace' }}
             </span>
           </div>
@@ -204,7 +204,7 @@
             <TooltipTrigger as-child>
               <button
                 type="button"
-                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground dark:hover:bg-white/[0.08]"
+                class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 aria-label="退出登录"
                 @click="handleLogout"
               >
@@ -234,6 +234,7 @@ import {
   SquarePenIcon,
   Trash2Icon,
 } from '@lucide/vue'
+import { breakpointsTailwind, useBreakpoints } from '@vueuse/core'
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -255,6 +256,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const authStore = useAuthStore()
 const chatStore = useChatStore()
+const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 
 const userInitials = computed(() => {
   const name = authStore.user?.displayName || authStore.user?.email || 'EO'
@@ -350,14 +352,14 @@ function handleSelect(id: string) {
     return
   }
   chatStore.selectConversation(id)
-  if (window.innerWidth < 768) {
+  if (isMobile.value) {
     chatStore.setSidebarOpen(false)
   }
 }
 
 function handleNewChat() {
   chatStore.startNewChat()
-  if (window.innerWidth < 768) {
+  if (isMobile.value) {
     chatStore.setSidebarOpen(false)
   }
 }

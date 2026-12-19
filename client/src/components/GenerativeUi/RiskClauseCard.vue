@@ -31,7 +31,7 @@
       v-if="excerpt"
       class="mt-3 rounded-lg border border-border bg-secondary/50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground"
     >
-      <div class="mb-1 text-[11px] font-medium text-foreground/80">
+      <div class="mb-1 text-xs font-medium text-foreground/80">
         原文摘录
       </div>
       <p class="whitespace-pre-wrap">
@@ -78,7 +78,7 @@
 <script setup lang="ts">
 import type { RiskLevel } from '@/types/agent-ui'
 import { CheckIcon, CopyIcon, ShieldAlertIcon, SparklesIcon } from '@lucide/vue'
-import { ref } from 'vue'
+import { useClipboard } from '@vueuse/core'
 
 const props = withDefaults(
   defineProps<{
@@ -112,21 +112,12 @@ const RISK_LABEL_MAP: Record<RiskLevel, string> = {
   LOW: '低风险',
 }
 
-const copied = ref(false)
+const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 
-async function copySuggestion() {
+function copySuggestion() {
   if (!props.suggestion) {
     return
   }
-  try {
-    await navigator.clipboard.writeText(props.suggestion)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  }
-  catch {
-  // ignore clipboard errors
-  }
+  void copy(props.suggestion)
 }
 </script>

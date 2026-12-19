@@ -9,11 +9,11 @@
       aria-label="切换主题"
       @click="chatStore.toggleTheme()"
     >
-      <SunIcon v-if="chatStore.theme === 'dark'" class="size-[18px]" />
-      <MoonIcon v-else class="size-[18px]" />
+      <SunIcon v-if="chatStore.theme === 'dark'" class="size-5" />
+      <MoonIcon v-else class="size-5" />
     </button>
 
-    <div class="w-full max-w-[380px]">
+    <div class="w-full max-w-sm">
       <!-- Brand Mark -->
       <div class="mb-8 flex flex-col items-center text-center">
         <div
@@ -47,14 +47,10 @@
 
 <script setup lang="ts">
 import { MoonIcon, SunIcon } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useChatStore } from '@/stores/chat'
 import AuthForm from './components/AuthForm.vue'
 
 const chatStore = useChatStore()
 const mode = ref<'login' | 'register'>('login')
-
-onMounted(() => {
-  chatStore.applyTheme(chatStore.theme)
-})
 </script>

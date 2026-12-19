@@ -1,7 +1,7 @@
 <template>
-  <div class="w-full" :class="centered ? 'mx-auto max-w-[48rem]' : 'mx-auto max-w-[48rem]'">
+  <div class="mx-auto w-full max-w-3xl">
     <div
-      class="relative flex flex-col rounded-[28px] border border-black/[0.1] bg-[var(--composer-bg)] px-3.5 pt-3 pb-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] transition-shadow focus-within:border-black/[0.16] focus-within:shadow-[0_4px_20px_rgba(0,0,0,0.07)] dark:border-white/[0.1] dark:shadow-[0_2px_16px_rgba(0,0,0,0.28)] dark:focus-within:border-white/[0.18]"
+      class="relative flex flex-col rounded-3xl border border-border bg-composer-bg px-3.5 pt-3 pb-2.5 shadow-xs transition-shadow focus-within:border-ring focus-within:shadow-md dark:shadow-md"
     >
       <!-- Attachments Preview -->
       <div v-if="attachments.length > 0" class="mb-2 flex flex-wrap gap-2 px-1">
@@ -11,7 +11,7 @@
           class="flex items-center gap-2 rounded-xl border border-border bg-secondary/70 px-2.5 py-1.5 text-xs"
         >
           <FileTextIcon class="size-3.5 shrink-0 text-muted-foreground" />
-          <span class="max-w-[160px] truncate font-medium">{{ item.name }}</span>
+          <span class="max-w-40 truncate font-medium">{{ item.name }}</span>
           <span class="text-muted-foreground">{{ formatFileSize(item.size) }}</span>
           <button
             type="button"
@@ -29,7 +29,7 @@
         v-model="text"
         rows="1"
         :placeholder="placeholder"
-        class="max-h-[200px] min-h-[28px] w-full resize-none bg-transparent px-1.5 py-0.5 text-[15.5px] leading-6 text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
+        class="max-h-52 min-h-7 w-full resize-none bg-transparent px-1.5 py-0.5 text-base leading-6 text-foreground placeholder:text-muted-foreground/80 focus:outline-none"
         @keydown="handleKeydown"
         @compositionstart="isComposing = true"
         @compositionend="isComposing = false"
@@ -50,11 +50,11 @@
             <TooltipTrigger as-child>
               <button
                 type="button"
-                class="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/[0.06] hover:text-foreground dark:hover:bg-white/[0.08]"
+                class="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 aria-label="添加附件"
                 @click="triggerFilePicker"
               >
-                <PlusIcon class="size-[18px]" />
+                <PlusIcon class="size-5" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top">
@@ -90,12 +90,12 @@
                 :class="
                   canSend
                     ? 'cursor-pointer bg-primary text-primary-foreground hover:opacity-85'
-                    : 'cursor-not-allowed bg-black/[0.08] text-muted-foreground/60 dark:bg-white/[0.1]'
+                    : 'cursor-not-allowed bg-muted text-muted-foreground/60'
                 "
                 aria-label="发送消息"
                 @click="handleSubmit"
               >
-                <ArrowUpIcon class="size-[18px] stroke-[2.25]" />
+                <ArrowUpIcon class="size-5 stroke-2" />
               </button>
             </TooltipTrigger>
             <TooltipContent side="top">
@@ -111,7 +111,8 @@
 <script setup lang="ts">
 import type { ChatAttachment } from '@/types/chat'
 import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon } from '@lucide/vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { useTextareaAutosize } from '@vueuse/core'
+import { computed, ref } from 'vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useChatStore } from '@/stores/chat'
 
@@ -136,7 +137,6 @@ const emit = defineEmits<{
 const chatStore = useChatStore()
 const internalText = ref('')
 const attachments = ref<ChatAttachment[]>([])
-const textareaRef = ref<HTMLTextAreaElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const isComposing = ref(false)
 
@@ -154,22 +154,11 @@ const text = computed({
   },
 })
 
+// 使用 VueUse 自动调整输入框高度，配合 max-h-52 限制上限
+const { textarea: textareaRef } = useTextareaAutosize({ input: text })
+
 const canSend = computed(() => {
   return (text.value.trim().length > 0 || attachments.value.length > 0) && !chatStore.isStreaming
-})
-
-function resizeTextarea() {
-  const el = textareaRef.value
-  if (!el) {
-    return
-  }
-  el.style.height = 'auto'
-  const nextHeight = Math.min(el.scrollHeight, 200)
-  el.style.height = `${nextHeight}px`
-}
-
-watch(text, () => {
-  nextTick(resizeTextarea)
 })
 
 function handleKeydown(e: KeyboardEvent) {
@@ -191,11 +180,6 @@ function handleSubmit() {
   const currentAttachments = [...attachments.value]
   text.value = ''
   attachments.value = []
-  nextTick(() => {
-    if (textareaRef.value) {
-      textareaRef.value.style.height = 'auto'
-    }
-  })
 
   emit('send', content, currentAttachments)
 }

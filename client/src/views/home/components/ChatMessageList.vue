@@ -5,7 +5,7 @@
       class="h-full overflow-y-auto px-4 pt-4 pb-8"
       @scroll="handleScroll"
     >
-      <div class="mx-auto flex w-full max-w-[48rem] flex-col">
+      <div class="mx-auto flex w-full max-w-3xl flex-col">
         <ChatMessageItem
           v-for="(msg, index) in messages"
           :key="msg.id"

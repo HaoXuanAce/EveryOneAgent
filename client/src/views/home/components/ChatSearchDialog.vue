@@ -1,7 +1,7 @@
 <template>
   <Dialog v-model:open="open">
     <DialogContent
-      class="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[540px]"
+      class="gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-lg"
       :show-close-button="false"
     >
       <DialogHeader class="sr-only">
@@ -22,7 +22,7 @@
       </div>
 
       <!-- Result List -->
-      <div class="max-h-[360px] overflow-y-auto p-2">
+      <div class="max-h-96 overflow-y-auto p-2">
         <button
           type="button"
           class="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground transition-colors hover:bg-accent"
@@ -37,7 +37,7 @@
         </div>
 
         <div v-else class="mt-1 flex flex-col gap-0.5">
-          <div class="px-3 py-1.5 text-[11.5px] font-medium text-muted-foreground">
+          <div class="px-3 py-1.5 text-xs font-medium text-muted-foreground">
             历史对话
           </div>
           <button

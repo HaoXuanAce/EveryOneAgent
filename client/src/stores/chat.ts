@@ -1,5 +1,6 @@
 import type { ConversationMessage } from '@everyone-agent/shared'
 import type { ChatAttachment, ChatConversation, ChatMessage, ThemeMode } from '@/types/chat'
+import { useDark, useToggle } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import {
@@ -34,7 +35,10 @@ export const useChatStore = defineStore(
     const conversations = ref<ChatConversation[]>([])
     const activeConversationId = ref<string | null>(null)
     const sidebarOpen = ref<boolean>(true)
-    const theme = ref<ThemeMode>('light')
+    // 使用 VueUse 管理深色/浅色模式，自动同步 html.dark 并持久化
+    const isDark = useDark({ storageKey: 'everyone-agent-theme' })
+    const toggleTheme = useToggle(isDark)
+    const theme = computed<ThemeMode>(() => (isDark.value ? 'dark' : 'light'))
 
     // Transient runtime states (not persisted)
     const isStreaming = ref<boolean>(false)
@@ -64,17 +68,6 @@ export const useChatStore = defineStore(
         return b.updatedAt - a.updatedAt
       })
     })
-
-    function applyTheme(mode: ThemeMode) {
-      theme.value = mode
-      document.documentElement.classList.toggle('dark', mode === 'dark')
-    }
-
-    function toggleTheme() {
-      applyTheme(theme.value === 'dark'
-        ? 'light'
-        : 'dark')
-    }
 
     function toggleSidebar() {
       sidebarOpen.value = !sidebarOpen.value
@@ -477,7 +470,6 @@ export const useChatStore = defineStore(
       isStreaming,
       isLoadingConversations,
       isLoadingMessages,
-      applyTheme,
       toggleTheme,
       toggleSidebar,
       setSidebarOpen,
@@ -501,7 +493,6 @@ export const useChatStore = defineStore(
       key: 'everyone-agent-chat',
       pick: [
         'sidebarOpen',
-        'theme',
       ],
     },
   },

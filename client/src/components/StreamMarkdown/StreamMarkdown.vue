@@ -1,5 +1,5 @@
 <template>
-  <div class="chatgpt-markdown w-full min-w-0 text-foreground">
+  <div class="prose w-full max-w-none min-w-0 break-words prose-neutral dark:prose-invert">
     <div
       v-for="(block, idx) in blocks"
       :key="idx"
@@ -19,7 +19,7 @@
       <!-- 2. 高亮代码块（highlight.js github-dark + 一键复制） -->
       <div
         v-else-if="block.kind === 'code'"
-        class="my-4 w-full overflow-hidden rounded-xl border border-border bg-zinc-950 text-zinc-100"
+        class="not-prose my-4 w-full overflow-hidden rounded-xl border border-border bg-zinc-950 text-zinc-100"
       >
         <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-400">
           <span class="font-mono lowercase">{{ block.lang }}</span>
@@ -33,7 +33,7 @@
             <span>{{ copiedIndex === idx ? '已复制' : '复制代码' }}</span>
           </button>
         </div>
-        <pre class="overflow-x-auto p-4 text-[13.5px] leading-relaxed"><code class="hljs font-mono" v-html="block.highlightedHtml" /></pre>
+        <pre class="overflow-x-auto p-4 text-sm leading-relaxed"><code class="hljs font-mono" v-html="block.highlightedHtml" /></pre>
       </div>
 
       <!-- 3. 宽表格横向滚动容器 -->
@@ -62,6 +62,7 @@
 <script setup lang="ts">
 import type { Token, Tokens } from 'marked'
 import { CheckIcon, CopyIcon } from '@lucide/vue'
+import { useClipboard } from '@vueuse/core'
 import hljs from 'highlight.js'
 import { Marked } from 'marked'
 import { computed, ref } from 'vue'
@@ -163,7 +164,9 @@ type ParsedBlock
     html: string
   }
 
-const copiedIndex = ref<number | null>(null)
+const { copy, copied } = useClipboard({ copiedDuring: 1500 })
+const lastCopiedIndex = ref<number | null>(null)
+const copiedIndex = computed(() => (copied.value ? lastCopiedIndex.value : null))
 
 const blocks = computed<ParsedBlock[]>(() => {
   if (!content) {
@@ -218,18 +221,8 @@ const blocks = computed<ParsedBlock[]>(() => {
   })
 })
 
-async function copyCodeBlock(code: string, idx: number) {
-  try {
-    await navigator.clipboard.writeText(code)
-    copiedIndex.value = idx
-    setTimeout(() => {
-      if (copiedIndex.value === idx) {
-        copiedIndex.value = null
-      }
-    }, 1500)
-  }
-  catch {
-  // ignore clipboard errors
-  }
+function copyCodeBlock(code: string, idx: number) {
+  lastCopiedIndex.value = idx
+  void copy(code)
 }
 </script>

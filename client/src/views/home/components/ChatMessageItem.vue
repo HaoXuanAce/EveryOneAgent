@@ -7,13 +7,13 @@
     <!-- Inline Edit Mode -->
     <div
       v-if="isEditing"
-      class="w-full max-w-[85%] rounded-3xl border border-border bg-secondary/70 p-3.5"
+      class="w-full max-w-4/5 rounded-3xl border border-border bg-secondary/70 p-3.5"
     >
       <textarea
         ref="editTextareaRef"
         v-model="editText"
         rows="3"
-        class="w-full resize-none bg-transparent text-[15.5px] leading-6 text-foreground focus:outline-none"
+        class="w-full resize-none bg-transparent text-base leading-6 text-foreground focus:outline-none"
         @keydown.esc="cancelEdit"
       />
       <div class="mt-2 flex justify-end gap-2">
@@ -38,7 +38,7 @@
     <template v-else>
       <div
         v-if="message.attachments && message.attachments.length > 0"
-        class="mb-1.5 flex max-w-[75%] flex-wrap justify-end gap-1.5"
+        class="mb-1.5 flex max-w-3/4 flex-wrap justify-end gap-1.5"
       >
         <div
           v-for="att in message.attachments"
@@ -46,13 +46,13 @@
           class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary/60 px-2.5 py-1 text-xs text-muted-foreground"
         >
           <FileTextIcon class="size-3.5" />
-          <span class="max-w-[180px] truncate">{{ att.name }}</span>
+          <span class="max-w-44 truncate">{{ att.name }}</span>
         </div>
       </div>
 
       <div
         v-if="message.content"
-        class="max-w-[78%] rounded-3xl bg-[var(--user-bubble)] px-5 py-2.5 text-[15.5px] leading-7 whitespace-pre-wrap text-foreground"
+        class="max-w-4/5 rounded-3xl bg-user-bubble px-5 py-2.5 text-base leading-7 whitespace-pre-wrap text-foreground"
       >
         {{ message.content }}
       </div>
@@ -123,7 +123,7 @@
     <div v-if="message.reasoning" class="mb-3">
       <button
         type="button"
-        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         @click="reasoningExpanded = !reasoningExpanded"
       >
         <ChevronDownIcon v-if="reasoningExpanded" class="size-4" />
@@ -133,7 +133,7 @@
 
       <div
         v-if="reasoningExpanded"
-        class="mt-1.5 border-l-2 border-border pl-3.5 text-[13.5px] leading-relaxed whitespace-pre-wrap text-muted-foreground"
+        class="mt-1.5 border-l-2 border-border pl-3.5 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground"
       >
         {{ message.reasoning }}
       </div>
@@ -142,7 +142,7 @@
     <!-- Main Markdown Content (Incremental Block Rendering) -->
     <div
       v-if="renderedBlocks.length > 0"
-      class="chatgpt-markdown text-foreground"
+      class="prose max-w-none break-words prose-neutral dark:prose-invert"
       @click="handleMarkdownClick"
     >
       <div
@@ -255,6 +255,7 @@ import {
   ThumbsDownIcon,
   ThumbsUpIcon,
 } from '@lucide/vue'
+import { useClipboard } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useChatStore } from '@/stores/chat'
@@ -267,7 +268,7 @@ const props = defineProps<{
 
 const chatStore = useChatStore()
 
-const copied = ref(false)
+const { copy, copied } = useClipboard({ copiedDuring: 1800 })
 const isEditing = ref(false)
 const editText = ref('')
 const editTextareaRef = ref<HTMLTextAreaElement | null>(null)
@@ -305,17 +306,8 @@ const reasoningLabel = computed(() => {
   return '思考过程'
 })
 
-async function copyMessage() {
-  try {
-    await navigator.clipboard.writeText(props.message.content)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1800)
-  }
-  catch {
-  // ignore clipboard errors
-  }
+function copyMessage() {
+  void copy(props.message.content)
 }
 
 async function handleMarkdownClick(e: MouseEvent) {
@@ -326,17 +318,12 @@ async function handleMarkdownClick(e: MouseEvent) {
   }
 
   const raw = decodeURIComponent(btn.dataset.copyCode || '')
-  try {
-    await navigator.clipboard.writeText(raw)
-    const original = btn.textContent
-    btn.textContent = '已复制'
-    setTimeout(() => {
-      btn.textContent = original || '复制代码'
-    }, 1600)
-  }
-  catch {
-    // ignore clipboard errors
-  }
+  await copy(raw)
+  const original = btn.textContent
+  btn.textContent = '已复制'
+  setTimeout(() => {
+    btn.textContent = original || '复制代码'
+  }, 1600)
 }
 
 function startEdit() {

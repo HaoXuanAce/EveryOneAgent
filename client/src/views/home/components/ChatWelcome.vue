@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-1 flex-col items-center justify-center px-4 pb-16">
-    <div class="flex w-full max-w-[48rem] flex-col items-center">
+    <div class="flex w-full max-w-3xl flex-col items-center">
       <!-- ChatGPT Iconic Centered Heading -->
       <h1
-        class="mb-7 text-center text-[28px] font-semibold tracking-[-0.02em] text-foreground sm:text-[32px]"
+        class="mb-7 text-center text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
       >
         有什么我可以帮你的？
       </h1>
@@ -22,7 +22,7 @@
           v-for="item in suggestions"
           :key="item.label"
           type="button"
-          class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3.5 text-[13px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-border bg-background px-3.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           @click="useSuggestion(item.prompt)"
         >
           <component :is="item.icon" class="size-4" :class="item.colorClass" />

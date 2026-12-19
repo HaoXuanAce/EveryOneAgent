@@ -12,7 +12,7 @@
             aria-label="展开侧边栏"
             @click="chatStore.toggleSidebar()"
           >
-            <PanelLeftOpenIcon class="size-[19px]" />
+            <PanelLeftOpenIcon class="size-5" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom">
@@ -28,7 +28,7 @@
             aria-label="新聊天"
             @click="chatStore.startNewChat()"
           >
-            <SquarePenIcon class="size-[18px]" />
+            <SquarePenIcon class="size-5" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom">
@@ -36,7 +36,7 @@
         </TooltipContent>
       </Tooltip>
 
-      <span class="px-2 text-[16px] font-semibold tracking-[-0.01em] text-foreground">
+      <span class="px-2 text-base font-semibold tracking-tight text-foreground">
         EveryOneAgent
       </span>
     </div>
@@ -51,8 +51,8 @@
             aria-label="切换深色/浅色主题"
             @click="chatStore.toggleTheme()"
           >
-            <SunIcon v-if="chatStore.theme === 'dark'" class="size-[18px]" />
-            <MoonIcon v-else class="size-[18px]" />
+            <SunIcon v-if="chatStore.theme === 'dark'" class="size-5" />
+            <MoonIcon v-else class="size-5" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom">

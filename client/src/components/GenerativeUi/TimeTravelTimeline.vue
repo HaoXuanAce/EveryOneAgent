@@ -27,7 +27,7 @@
       >
         <!-- Timeline Dot -->
         <span
-          class="absolute top-1.5 -left-[21px] size-2.5 rounded-full border-2 border-card"
+          class="absolute top-1.5 -left-5 size-2.5 rounded-full border-2 border-card"
           :class="
             lastForkedCheckpointId === item.checkpointId
               ? 'bg-emerald-500'
@@ -40,13 +40,13 @@
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+              <span class="rounded bg-secondary px-1.5 py-0.5 font-mono text-xs font-medium text-foreground">
                 Step {{ item.step }}
               </span>
               <span class="font-mono text-xs font-medium text-foreground">
                 {{ item.node }}
               </span>
-              <span class="text-[11px] text-muted-foreground">
+              <span class="text-xs text-muted-foreground">
                 {{ item.timestamp }}
               </span>
             </div>
@@ -58,7 +58,7 @@
           <div class="flex shrink-0 items-center gap-1.5">
             <span
               v-if="lastForkedCheckpointId === item.checkpointId"
-              class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+              class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"
             >
               <CheckCircle2Icon class="size-3" />
               <span>已发起分叉</span>
@@ -98,7 +98,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2">
-            <span class="truncate font-mono text-[11px] text-muted-foreground">
+            <span class="truncate font-mono text-xs text-muted-foreground">
               checkpoint: {{ item.checkpointId }}
             </span>
             <button

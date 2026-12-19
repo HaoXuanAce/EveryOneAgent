@@ -47,7 +47,7 @@ export default antfu(
     settings: {
       'better-tailwindcss': {
         cwd: 'client',
-        entryPoint: 'src/style.css',
+        entryPoint: 'src/styles/index.css',
         callees: ['cn', 'cva'],
       },
     },

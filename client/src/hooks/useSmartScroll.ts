@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { onBeforeUnmount, ref } from 'vue'
 
 export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThresholdPx = 48) {
   const isAutoScrollEnabled = ref(true)
@@ -71,11 +72,10 @@ export function useSmartScroll(containerRef: Ref<HTMLElement | null>, bottomThre
       }
     }, 300)
   }
-  onMounted(() => {
-    containerRef.value?.addEventListener('scroll', handleScroll, { passive: true })
-  })
+  // 监听滚动容器，容器动态挂载或组件卸载时自动绑定/清理
+  useEventListener(containerRef, 'scroll', handleScroll, { passive: true })
+
   onBeforeUnmount(() => {
-    containerRef.value?.removeEventListener('scroll', handleScroll)
     if (rafId !== null) {
       cancelAnimationFrame(rafId)
     }

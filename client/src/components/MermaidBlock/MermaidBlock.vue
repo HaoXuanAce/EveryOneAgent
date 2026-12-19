@@ -1,5 +1,5 @@
 <template>
-  <div class="my-4 w-full overflow-hidden rounded-xl border border-border bg-card">
+  <div class="not-prose my-4 w-full overflow-hidden rounded-xl border border-border bg-card">
     <!-- Header Bar -->
     <div class="flex items-center justify-between gap-2 border-b border-border bg-secondary/70 px-3.5 py-2 text-xs text-muted-foreground">
       <div class="flex min-w-0 items-center gap-2">
@@ -74,6 +74,7 @@ import {
   LoaderCircleIcon,
   TriangleAlertIcon,
 } from '@lucide/vue'
+import { useClipboard } from '@vueuse/core'
 import mermaid from 'mermaid'
 import { computed, ref, watch } from 'vue'
 
@@ -108,7 +109,7 @@ const renderedSvg = ref('')
 const renderError = ref<string | null>(null)
 const isRendering = ref(false)
 const viewMode = ref<'diagram' | 'source'>('diagram')
-const copied = ref(false)
+const { copy, copied } = useClipboard({ copiedDuring: 1500 })
 
 const normalizedCode = computed(() => code.trim())
 
@@ -169,17 +170,8 @@ function toggleViewMode() {
     : 'diagram'
 }
 
-async function copySource() {
-  try {
-    await navigator.clipboard.writeText(code)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  }
-  catch {
-  // ignore clipboard errors
-  }
+function copySource() {
+  void copy(code)
 }
 </script>
 

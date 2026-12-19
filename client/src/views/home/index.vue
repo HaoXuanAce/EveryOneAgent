@@ -17,7 +17,7 @@
 
           <div class="shrink-0 bg-background px-4 pt-1 pb-3">
             <ChatComposer @send="handleSend" />
-            <p class="mt-2 text-center text-[11.5px] text-muted-foreground">
+            <p class="mt-2 text-center text-xs text-muted-foreground">
               EveryOneAgent 可能会犯错，请核查重要信息。
             </p>
           </div>
@@ -35,7 +35,8 @@
 
 <script setup lang="ts">
 import type { ChatAttachment } from '@/types/chat'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { breakpointsTailwind, useBreakpoints, useEventListener } from '@vueuse/core'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAuthStore } from '@/stores/auth'
@@ -53,17 +54,19 @@ const route = useRoute()
 const router = useRouter()
 
 const searchOpen = ref(false)
+const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 
 function handleSend(content: string, attachments: ChatAttachment[]) {
   chatStore.sendMessage(content, attachments)
 }
 
-function handleGlobalKeydown(e: KeyboardEvent) {
+// 绑定全局 Cmd/Ctrl + K 搜索快捷键，组件卸载时自动清理
+useEventListener(window, 'keydown', (e: KeyboardEvent) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault()
     searchOpen.value = !searchOpen.value
   }
-}
+})
 
 // Sync route -> store
 watch(
@@ -98,11 +101,9 @@ watch(
 )
 
 onMounted(async () => {
-  chatStore.applyTheme(chatStore.theme)
-  if (window.innerWidth < 768) {
+  if (isMobile.value) {
     chatStore.setSidebarOpen(false)
   }
-  window.addEventListener('keydown', handleGlobalKeydown)
 
   if (authStore.isAuthenticated) {
     await Promise.all([
@@ -121,9 +122,5 @@ onMounted(async () => {
       }
     }
   }
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleGlobalKeydown)
 })
 </script>
