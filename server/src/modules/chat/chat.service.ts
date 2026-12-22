@@ -1,24 +1,39 @@
-import type { SendChatMessage, SseEvent } from '@everyone-agent/shared'
+import type { ActiveChatRun, SendChatMessage, SseEvent } from '@everyone-agent/shared'
 import type { Response } from 'express'
+import type { MasterContext } from '../../agent'
 import type { AuthUser } from '../../common'
-import { HttpStatus, Injectable, Logger } from '@nestjs/common'
-import { ThreadLockService } from '../../infra/redis'
-import { ThreadsService } from '../threads'
+import type { ConversationLockHandle } from '../../infra/redis'
+import { randomUUID } from 'node:crypto'
+import { ErrorCode } from '@everyone-agent/shared'
+import { HttpStatus, Injectable, Logger, OnModuleDestroy } from '@nestjs/common'
+import { BusinessException } from '../../common'
+import { ChatRunStreamService, ConversationLockService } from '../../infra/redis'
+import { ConversationsService } from '../conversations'
 import { SseStreamAdapter } from './sse-stream.adapter'
 
 @Injectable()
-export class ChatService {
+export class ChatService implements OnModuleDestroy {
   private readonly logger = new Logger(ChatService.name)
+  /** 活跃运行任务的显式中止控制器表（仅用户点停止或服务退出时中止，HTTP 断连不杀后台任务） */
+  private readonly activeRunControllers = new Map<string, AbortController>()
 
   constructor(
     private readonly sseAdapter: SseStreamAdapter,
-    private readonly threadsService: ThreadsService,
-    private readonly threadLock: ThreadLockService,
+    private readonly conversationsService: ConversationsService,
+    private readonly conversationLock: ConversationLockService,
+    private readonly chatRunStream: ChatRunStreamService,
   ) {}
 
+  onModuleDestroy(): void {
+    for (const controller of this.activeRunControllers.values()) {
+      controller.abort()
+    }
+    this.activeRunControllers.clear()
+  }
+
   /**
-   * 处理一次流式对话请求：
-   * 建/查会话 -> 抢占会话锁 -> 保存用户消息 -> 开启 SSE -> 订阅 LangGraph 流并实时推送 -> 落库助手回复 -> 释放锁
+   * 发起新一轮流式对话：
+   * 建/查会话 -> 抢占会话锁 -> 落库用户消息 -> 注册 Redis Stream 运行态 -> 启动独立后台生产协程 -> 当前 HTTP 响应订阅消费
    */
   async streamReply(params: {
     user: AuthUser
@@ -28,113 +43,199 @@ export class ChatService {
   }): Promise<void> {
     const { user, dto, requestId, res } = params
 
-    // 1. 确认会话：传了 threadId 就校验归属，没传就用首条消息前 28 字自动建新会话
-    const thread = await this.threadsService.ensureThread({
-      threadId: dto.threadId,
+    // 1. 确认会话：传了 conversationId 就校验归属，没传就用首条消息前 28 字自动建新会话
+    const conversation = await this.conversationsService.ensureConversation({
+      conversationId: dto.conversationId,
       userId: user.userId,
       prompt: dto.content,
     })
 
     // 2. 抢占 Redis 会话级分布式锁（同会话并发提问直接抛 409，此时尚未切 SSE 响应头）
-    const lock = await this.threadLock.acquire(thread.id)
+    const lock = await this.conversationLock.acquire(conversation.id)
 
+    let runId: string
     try {
-      // 3. 先把用户消息持久化到数据库，保证历史记录不丢
-      await this.threadsService.appendMessage({
-        conversationId: thread.id,
+      // 3. 先落库用户消息，并预生成 runId 与助手消息 ID 以便全链路对齐
+      const userMessage = await this.conversationsService.appendMessage({
+        conversationId: conversation.id,
         role: 'user',
         content: dto.content,
         attachments: dto.attachments,
       })
 
-      // 4. 设置 SSE 响应头并立即 flush，告诉浏览器/Nginx 关闭缓冲、进入长连接流模式
-      res.status(HttpStatus.OK)
-      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-      res.setHeader('Cache-Control', 'no-cache, no-transform')
-      res.setHeader('Connection', 'keep-alive')
-      res.setHeader('X-Accel-Buffering', 'no')
-      res.flushHeaders()
+      runId = `run_${randomUUID()}`
+      const assistantMessageId = `msg_${randomUUID()}`
 
-      const abortController = new AbortController()
-      // 边推边累加完整正文与思考过程，流结束后统一入库
-      let assistantContent = ''
-      let assistantReasoning = ''
-      let reasoningDurationMs: number | undefined
+      // 4. 在 Redis 注册运行元信息与会话活跃指针
+      await this.chatRunStream.createRun({
+        runId,
+        conversationId: conversation.id,
+        userId: user.userId,
+        userMessageId: userMessage.id,
+        assistantMessageId,
+        status: 'running',
+        startedAt: Date.now(),
+      })
 
-      // 按标准 SSE 帧格式（id + data + 空行）写出单条事件
-      const writeFrame = (frame: SseEvent) => {
-        if (res.writableEnded) {
-          return
-        }
-        res.write(`id: ${frame.id}\ndata: ${JSON.stringify(frame)}\n\n`)
-      }
+      const runAbortController = new AbortController()
+      this.activeRunControllers.set(runId, runAbortController)
 
-      // 5. 启动 LangGraph 主图，得到 RxJS 事件流（meta / reasoning / token / done / error）
-      const stream$ = this.sseAdapter.toSseObservable({
-        threadId: thread.id,
+      // 5. 启动与当前 HTTP 连接解耦的后台生产任务（客户端断连或 F5 刷新后仍持续写入 Redis Stream 并最终落库）
+      void this.executeRunInBackground({
+        runId,
+        conversationId: conversation.id,
+        userMessageId: userMessage.id,
+        assistantMessageId,
         prompt: dto.content,
-        signal: abortController.signal,
         context: {
           userId: user.userId,
           userRole: user.role,
           tenantId: user.tenantId,
           requestId,
         },
+        abortController: runAbortController,
+        lock,
+      })
+    }
+    catch (err) {
+      await lock.release()
+      throw err
+    }
+
+    // 6. 当前 HTTP 连接作为消费者订阅 Redis Stream 推送给前端
+    await this.pipeRunStreamToResponse({ runId, res })
+  }
+
+  /** 查询会话当前正在运行的后台任务（用于 F5 刷新后无缝接续） */
+  async getActiveRun(conversationId: string, userId: string): Promise<ActiveChatRun | null> {
+    await this.conversationsService.findOwnedOrThrow(conversationId, userId)
+    const meta = await this.chatRunStream.getActiveRunByConversation(conversationId)
+    if (!meta) {
+      return null
+    }
+
+    return {
+      runId: meta.runId,
+      conversationId: meta.conversationId,
+      userMessageId: meta.userMessageId,
+      assistantMessageId: meta.assistantMessageId,
+      status: meta.status,
+      startedAt: meta.startedAt,
+    }
+  }
+
+  /** 断线重连或刷新页面后，凭 runId 与可选 Last-Event-ID 续传事件流 */
+  async resumeRunStream(params: {
+    runId: string
+    user: AuthUser
+    lastEventId?: string
+    res: Response
+  }): Promise<void> {
+    const { runId, user, lastEventId, res } = params
+    const meta = await this.chatRunStream.getRunMeta(runId)
+
+    if (!meta || meta.userId !== user.userId) {
+      throw new BusinessException({
+        code: ErrorCode.NOT_FOUND,
+        message: '运行任务不存在或已过期',
+        httpStatus: HttpStatus.NOT_FOUND,
+      })
+    }
+
+    await this.pipeRunStreamToResponse({ runId, lastEventId, res })
+  }
+
+  /** 显式停止指定后台生成任务（仅用户主动点击停止时调用） */
+  async stopRun(runId: string, userId: string): Promise<{ stopped: true }> {
+    const meta = await this.chatRunStream.getRunMeta(runId)
+    if (!meta || meta.userId !== userId) {
+      throw new BusinessException({
+        code: ErrorCode.NOT_FOUND,
+        message: '运行任务不存在或已结束',
+        httpStatus: HttpStatus.NOT_FOUND,
+      })
+    }
+
+    const controller = this.activeRunControllers.get(runId)
+    if (controller) {
+      controller.abort()
+    }
+
+    return { stopped: true }
+  }
+
+  /**
+   * 独立后台生产任务：
+   * 消费 LangGraph 原生流 -> 逐帧写入 Redis Stream -> 落库助手消息 -> 标记完成并释放会话锁
+   */
+  private async executeRunInBackground(params: {
+    runId: string
+    conversationId: string
+    userMessageId: string
+    assistantMessageId: string
+    prompt: string
+    context: MasterContext
+    abortController: AbortController
+    lock: ConversationLockHandle
+  }): Promise<void> {
+    const {
+      runId,
+      conversationId,
+      userMessageId,
+      assistantMessageId,
+      prompt,
+      context,
+      abortController,
+      lock,
+    } = params
+
+    let assistantContent = ''
+    let assistantReasoning = ''
+    let reasoningDurationMs: number | undefined
+    let finalRunStatus: 'completed' | 'failed' | 'stopped' = 'completed'
+    let sawTerminalEvent = false
+
+    try {
+      const stream = this.sseAdapter.toSseStream({
+        runId,
+        conversationId,
+        userMessageId,
+        assistantMessageId,
+        prompt,
+        signal: abortController.signal,
+        context,
       })
 
-      // 6. 订阅事件流直到正常结束、出错或客户端主动断连
-      await new Promise<void>((resolve) => {
-        // 防止 error / complete / close 多次触发 resolve
-        let settled = false
-        const finish = () => {
-          if (settled) {
-            return
-          }
-          settled = true
-          resolve()
+      for await (const frame of stream) {
+        if (frame.type === 'token') {
+          assistantContent += frame.chunk
+        }
+        else if (frame.type === 'reasoning_delta') {
+          assistantReasoning += frame.chunk
+        }
+        else if (frame.type === 'reasoning_done') {
+          reasoningDurationMs = frame.durationMs
+        }
+        else if (frame.type === 'done') {
+          sawTerminalEvent = true
+        }
+        else if (frame.type === 'error') {
+          sawTerminalEvent = true
+          finalRunStatus = 'failed'
         }
 
-        const subscription = stream$.subscribe({
-          next: (frame) => {
-            if (frame.type === 'token') {
-              assistantContent += frame.chunk
-            }
-            else if (frame.type === 'reasoning_delta') {
-              assistantReasoning += frame.chunk
-            }
-            else if (frame.type === 'reasoning_done') {
-              reasoningDurationMs = frame.durationMs
-            }
-            writeFrame(frame)
-          },
-          error: (err: unknown) => {
-            this.logger.error(
-              `会话流式推送异常 (threadId=${thread.id})`,
-              err instanceof Error
-                ? err.stack
-                : String(err),
-            )
-            finish()
-          },
-          complete: () => {
-            finish()
-          },
-        })
+        await this.chatRunStream.appendEvent(runId, frame)
+      }
 
-        // 监听客户端断连（如点「停止生成」或关页）：立刻 abort 取消大模型请求并退订止损
-        res.on('close', () => {
-          if (!res.writableEnded) {
-            abortController.abort()
-            subscription.unsubscribe()
-            finish()
-          }
-        })
-      })
+      if (abortController.signal.aborted) {
+        finalRunStatus = 'stopped'
+      }
 
-      // 7. 把已生成的助手回复（含中途停止前已输出的部分）写入数据库并关闭 HTTP 流
+      // 先落库助手消息再标记任务结束，确保 F5 刷新查询 active-run 为空时数据库已具备完整记录
       if (assistantContent.trim().length > 0) {
-        await this.threadsService.appendMessage({
-          conversationId: thread.id,
+        await this.conversationsService.appendMessage({
+          id: assistantMessageId,
+          conversationId,
           role: 'assistant',
           content: assistantContent,
           reasoning: assistantReasoning || undefined,
@@ -142,13 +243,114 @@ export class ChatService {
         })
       }
 
-      if (!res.writableEnded) {
-        res.end()
+      if (!sawTerminalEvent) {
+        await this.chatRunStream.appendEvent(runId, {
+          id: '0',
+          conversationId,
+          timestamp: Date.now(),
+          type: 'done',
+          finalStatus: abortController.signal.aborted
+            ? 'aborted'
+            : 'completed',
+        })
+      }
+    }
+    catch (err: unknown) {
+      finalRunStatus = 'failed'
+      const message = err instanceof Error
+        ? err.message
+        : '后台生成任务执行异常'
+      this.logger.error(
+        `后台生成任务异常 (runId=${runId}, conversationId=${conversationId}): ${message}`,
+        err instanceof Error
+          ? err.stack
+          : undefined,
+      )
+
+      if (!sawTerminalEvent) {
+        await this.chatRunStream
+          .appendEvent(runId, {
+            id: '0',
+            conversationId,
+            timestamp: Date.now(),
+            type: 'error',
+            code: ErrorCode.AGENT_EXECUTION_ERROR,
+            message,
+            requestId: context.requestId,
+            retryable: true,
+          })
+          .catch(() => undefined)
       }
     }
     finally {
-      // 8. 无论成功、报错还是用户中断，最终必须释放 Redis 会话锁
+      this.activeRunControllers.delete(runId)
+      await this.chatRunStream
+        .finishRun(runId, conversationId, finalRunStatus)
+        .catch((err: unknown) => {
+          this.logger.warn(
+            `更新运行结束状态失败 (runId=${runId}): ${err instanceof Error
+              ? err.message
+              : String(err)}`,
+          )
+        })
       await lock.release()
+    }
+  }
+
+  /** 将指定 runId 的 Redis Stream 事件流以标准 SSE 协议持续写出到 HTTP 响应 */
+  private async pipeRunStreamToResponse(params: {
+    runId: string
+    lastEventId?: string
+    res: Response
+  }): Promise<void> {
+    const { runId, lastEventId, res } = params
+
+    res.status(HttpStatus.OK)
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-cache, no-transform')
+    res.setHeader('Connection', 'keep-alive')
+    res.setHeader('X-Accel-Buffering', 'no')
+    res.flushHeaders()
+
+    // 仅控制当前 HTTP 订阅连接，客户端断连时只释放 Redis XREAD 阻塞连接，不影响后台 Agent 运行
+    const subscriberAbort = new AbortController()
+    const handleClose = () => {
+      if (!res.writableEnded) {
+        subscriberAbort.abort()
+      }
+    }
+    res.on('close', handleClose)
+
+    const writeFrame = (frame: SseEvent) => {
+      if (res.writableEnded) {
+        return
+      }
+      res.write(`id: ${frame.id}\ndata: ${JSON.stringify(frame)}\n\n`)
+    }
+
+    try {
+      const stream = this.chatRunStream.subscribeRun({
+        runId,
+        lastEventId,
+        signal: subscriberAbort.signal,
+      })
+
+      for await (const chunk of stream) {
+        if (res.writableEnded) {
+          break
+        }
+        if (chunk.kind === 'keepalive') {
+          res.write(': keepalive\n\n')
+          continue
+        }
+        writeFrame(chunk.event)
+      }
+    }
+    finally {
+      res.off('close', handleClose)
+      if (!res.writableEnded) {
+        res.end()
+      }
     }
   }
 }

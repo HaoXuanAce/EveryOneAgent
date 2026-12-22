@@ -9,7 +9,7 @@ export const ChatAttachmentSchema = z.object({
 })
 
 export const SendChatMessageSchema = z.object({
-  threadId: z.string().min(1).optional(),
+  conversationId: z.string().min(1).optional(),
   content: z.string().trim().min(1, '消息内容不能为空').max(32000),
   attachments: z.array(ChatAttachmentSchema).max(10).default([]),
 })

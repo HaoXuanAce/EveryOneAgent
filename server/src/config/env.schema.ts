@@ -29,7 +29,7 @@ export const envSchema = z.object({
   PG_CHECKPOINT_SCHEMA: z.string().min(1),
 
   REDIS_URL: z.string().min(1),
-  THREAD_LOCK_TTL_MS: z.coerce.number().int().min(5000).max(300000),
+  CONVERSATION_LOCK_TTL_MS: z.coerce.number().int().min(5000).max(300000),
 
   JWT_ACCESS_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),

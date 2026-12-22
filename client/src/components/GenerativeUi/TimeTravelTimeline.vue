@@ -129,7 +129,7 @@ import { ref } from 'vue'
 const props = withDefaults(
   defineProps<{
     blockId: string
-    threadId: string
+    conversationId: string
     checkpoints: CheckpointItem[]
     submittingCheckpointId?: string | null
     lastForkedCheckpointId?: string | null
@@ -180,7 +180,7 @@ function submitFork(item: CheckpointItem) {
   emit('action', {
     type: 'fork_checkpoint',
     blockId: props.blockId,
-    threadId: props.threadId,
+    conversationId: props.conversationId,
     checkpointId: item.checkpointId,
     asNode: item.node,
     ...(Object.keys(patchValues).length > 0

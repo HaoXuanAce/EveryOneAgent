@@ -3,7 +3,6 @@
     <div
       ref="containerRef"
       class="h-full overflow-y-auto px-4 pt-4 pb-8"
-      @scroll="handleScroll"
     >
       <div class="mx-auto flex w-full max-w-3xl flex-col">
         <ChatMessageItem
@@ -15,7 +14,7 @@
       </div>
     </div>
 
-    <!-- Floating Scroll-to-Bottom Button -->
+    <!-- 悬浮回底按钮（用户向上翻阅时出现，点击恢复自动跟随） -->
     <Transition
       enter-active-class="transition-all duration-150"
       enter-from-class="translate-y-2 opacity-0"
@@ -23,11 +22,11 @@
       leave-to-class="translate-y-2 opacity-0"
     >
       <button
-        v-if="!isNearBottom"
+        v-if="showScrollToBottomBtn"
         type="button"
         class="absolute bottom-4 left-1/2 z-10 flex size-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors hover:bg-accent"
         aria-label="回到底部"
-        @click="scrollToBottom(true)"
+        @click="jumpToBottom"
       >
         <ArrowDownIcon class="size-4" />
       </button>
@@ -39,6 +38,7 @@
 import type { ChatMessage } from '@/types/chat'
 import { ArrowDownIcon } from '@lucide/vue'
 import { nextTick, ref, watch } from 'vue'
+import { useSmartScroll } from '@/hooks/useSmartScroll'
 import ChatMessageItem from './ChatMessageItem.vue'
 
 const props = defineProps<{
@@ -47,28 +47,9 @@ const props = defineProps<{
 }>()
 
 const containerRef = ref<HTMLElement | null>(null)
-const isNearBottom = ref(true)
+const { showScrollToBottomBtn, scrollToBottomIfPinned, jumpToBottom } = useSmartScroll(containerRef)
 
-function handleScroll() {
-  const el = containerRef.value
-  if (!el) {
-    return
-  }
-  const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-  isNearBottom.value = distanceFromBottom < 96
-}
-
-function scrollToBottom(smooth = true) {
-  const el = containerRef.value
-  if (!el) {
-    return
-  }
-  el.scrollTo({
-    top: el.scrollHeight,
-    behavior: smooth ? 'smooth' : 'auto',
-  })
-}
-
+// 流式输出新增内容时，仅在未手动上滑锁定时平滑跟随到底部
 watch(
   () => [
     props.messages.length,
@@ -76,18 +57,16 @@ watch(
     props.messages[props.messages.length - 1]?.reasoning,
   ],
   () => {
-    if (isNearBottom.value) {
-      nextTick(() => scrollToBottom(false))
-    }
+    nextTick(scrollToBottomIfPinned)
   },
 )
 
+// 发送新消息或切换会话新增消息时主动回到底部
 watch(
   () => props.messages.length,
   (newLen, oldLen) => {
     if (newLen > oldLen) {
-      isNearBottom.value = true
-      nextTick(() => scrollToBottom(true))
+      nextTick(jumpToBottom)
     }
   },
 )

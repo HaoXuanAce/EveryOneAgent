@@ -34,7 +34,7 @@ export const InterruptResumeDecisionSchema = z.discriminatedUnion('action', [
  * 按 { [interruptId]: decision } 精确映射每个挂起节点
  */
 export const ResumeInterruptSchema = z.object({
-  threadId: z.string().min(1, 'threadId 不能为空'),
+  conversationId: z.string().min(1, 'conversationId 不能为空'),
   decisions: z
     .record(z.string().min(1), InterruptResumeDecisionSchema)
     .refine(map => Object.keys(map).length > 0, {

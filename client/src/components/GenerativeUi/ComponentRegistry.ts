@@ -54,7 +54,7 @@ export function resolveUiProps(block: UiBlock): Record<string, unknown> {
     case 'dual_approval':
       return {
         blockId: block.id,
-        threadId: block.threadId,
+        conversationId: block.conversationId,
         interruptId: block.interruptId,
         payload: block.payload,
         submitting: block.submitting,
@@ -66,7 +66,7 @@ export function resolveUiProps(block: UiBlock): Record<string, unknown> {
     case 'time_travel':
       return {
         blockId: block.id,
-        threadId: block.threadId,
+        conversationId: block.conversationId,
         checkpoints: block.checkpoints,
         submittingCheckpointId: block.submittingCheckpointId,
         lastForkedCheckpointId: block.lastForkedCheckpointId,

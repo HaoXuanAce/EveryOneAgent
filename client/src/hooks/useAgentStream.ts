@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, CitationItem, SseEvent, TokenUsage } from '@everyone-agent/shared'
+import type { CitationItem, SseEvent, TokenUsage } from '@everyone-agent/shared'
 import type {
   DualApprovalUiBlock,
   MarkdownUiBlock,
@@ -11,14 +11,12 @@ import type {
 } from '@/types/agent-ui'
 import {
   ForkCheckpointSchema,
-  LAST_EVENT_ID_HEADER,
-  REQUEST_ID_HEADER,
   ResumeInterruptSchema,
   SendChatMessageSchema,
 } from '@everyone-agent/shared'
 import { onBeforeUnmount, reactive, ref } from 'vue'
 import { forkCheckpointApi, resumeInterruptApi } from '@/api/agent'
-import { authFetch, createRequestId } from '@/utils/stream'
+import { createRequestId, streamSseRequest } from '@/utils/stream'
 
 interface ZodLikeSchema<TOutput = unknown> {
   safeParse: (input: unknown) =>
@@ -30,9 +28,9 @@ export interface AgentStreamOptions {
   /** 默认流式接口地址 */
   streamEndpoint?: string
   /** HITL 人工审批恢复接口模板（默认 `/api/approvals/resume`） */
-  approvalEndpoint?: string | ((threadId: string) => string)
-  /** Time Travel 分叉接口模板（默认 `/api/threads/${threadId}/fork`） */
-  forkEndpoint?: (threadId: string) => string
+  approvalEndpoint?: string | ((conversationId: string) => string)
+  /** Time Travel 分叉接口模板（默认 `/api/conversations/${conversationId}/fork`） */
+  forkEndpoint?: (conversationId: string) => string
   /** 可选覆盖前置校验的共享 Zod v4 Schema（默认使用 SendChatMessageSchema） */
   inputSchema?: ZodLikeSchema
   /** 每次 rAF 合批刷入 UI 或新增卡片后回调（适合对接 useSmartScroll.scrollToBottomIfPinned） */
@@ -76,7 +74,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
   const reasoning = ref('')
   const reasoningDurationMs = ref<number | null>(null)
   const usage = ref<TokenUsage | null>(null)
-  const activeThreadId = ref<string | null>(null)
+  const activeConversationId = ref<string | null>(null)
   const isStreaming = ref(false)
   const error = ref<string | null>(null)
 
@@ -166,7 +164,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
   }
 
   function upsertNodeProgress(event: Extract<SseEvent, { type: 'node_progress' }>) {
-    const groupId = event.groupId ?? event.threadId
+    const groupId = event.groupId ?? event.conversationId
     let block = blocks.value.find(
       (b): b is NodeProgressUiBlock =>
         b.kind === 'node_progress' && b.groupId === groupId,
@@ -233,7 +231,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       const timelineBlock: TimeTravelUiBlock = {
         id: blockId,
         kind: 'time_travel',
-        threadId: event.threadId,
+        conversationId: event.conversationId,
         checkpoints: payload.checkpoints,
         submittingCheckpointId: null,
         lastForkedCheckpointId: null,
@@ -274,13 +272,13 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
 
   function handleSseEvent(event: SseEvent) {
     stats.lastEventId = event.id
-    if (event.threadId) {
-      activeThreadId.value = event.threadId
+    if (event.conversationId) {
+      activeConversationId.value = event.conversationId
     }
 
     switch (event.type) {
       case 'meta':
-        activeThreadId.value = event.threadId
+        activeConversationId.value = event.conversationId
         if (event.requestId) {
           stats.lastRequestId = event.requestId
         }
@@ -314,13 +312,14 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         handleUiBlockEvent(event)
         break
 
-      case 'interrupt': { flushPendingTokens()
+      case 'interrupt': {
+        flushPendingTokens()
         closeActiveMarkdownBlock()
 
         const approvalBlock: DualApprovalUiBlock = {
           id: `interrupt_${event.interruptId}`,
           kind: 'dual_approval',
-          threadId: event.threadId,
+          conversationId: event.conversationId,
           interruptId: event.interruptId,
           payload: event.payload,
           submitting: false,
@@ -328,7 +327,8 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
         }
         blocks.value.push(approvalBlock)
         options.onContentUpdate?.()
-        break }
+        break
+      }
 
       case 'done':
         flushPendingTokens()
@@ -394,85 +394,22 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
     const requestId = createRequestId()
     stats.lastRequestId = requestId
 
-    const headers = new Headers({
-      'Content-Type': 'application/json',
-      'Accept': 'text/event-stream',
-      [REQUEST_ID_HEADER]: requestId,
-    })
-
-    if (customOptions?.resumeFromLastEvent && stats.lastEventId) {
-      headers.set(LAST_EVENT_ID_HEADER, stats.lastEventId)
-    }
-
-    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
-
     try {
-      const response = await authFetch(customOptions?.endpoint ?? streamEndpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(parsed.data),
+      await streamSseRequest({
+        url: customOptions?.endpoint ?? streamEndpoint,
+        body: parsed.data,
         signal: controller.signal,
         requestId,
+        lastEventId: customOptions?.resumeFromLastEvent && stats.lastEventId
+          ? stats.lastEventId
+          : undefined,
+        onEvent(event, eventId) {
+          if (eventId) {
+            stats.lastEventId = eventId
+          }
+          handleSseEvent(event)
+        },
       })
-
-      if (!response.ok) {
-        const errBody = (await response.json()) as ApiErrorResponse
-        throw new Error(errBody.message)
-      }
-
-      reader = response.body!.getReader()
-      const decoder = new TextDecoder('utf-8')
-      let sseBuffer = ''
-
-      const dispatchBlock = (rawBlock: string) => {
-        const lines = rawBlock.split(/\r?\n/)
-        let frameId: string | undefined
-        const dataLines: string[] = []
-
-        for (const line of lines) {
-          if (!line || line.startsWith(':')) {
-            continue
-          }
-          if (line.startsWith('id:')) {
-            frameId = line.slice(3).trim()
-          }
-          else if (line.startsWith('data:')) {
-            dataLines.push(line.slice(5).trimStart())
-          }
-        }
-
-        if (dataLines.length === 0) {
-          return
-        }
-
-        const json = JSON.parse(dataLines.join('\n')) as SseEvent
-        if (frameId) {
-          stats.lastEventId = frameId
-        }
-        handleSseEvent(json)
-      }
-
-      while (true) {
-        const { value, done } = await reader.read()
-        if (done) {
-          sseBuffer += decoder.decode()
-          break
-        }
-
-        sseBuffer += decoder.decode(value, { stream: true })
-        const events = sseBuffer.split(/\r?\n\r?\n/)
-        sseBuffer = events.pop() ?? ''
-
-        for (const block of events) {
-          if (block.trim()) {
-            dispatchBlock(block)
-          }
-        }
-      }
-
-      if (sseBuffer.trim()) {
-        dispatchBlock(sseBuffer)
-      }
 
       return true
     }
@@ -489,16 +426,6 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       cancelScheduledFlush()
       flushPendingTokens()
       closeActiveMarkdownBlock()
-
-      if (reader) {
-        try {
-          await reader.cancel()
-        }
-        catch {
-          // ignore
-        }
-        reader.releaseLock()
-      }
 
       if (abortController === controller) {
         abortController = null
@@ -522,7 +449,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       }
 
       const dto = {
-        threadId: action.threadId,
+        conversationId: action.conversationId,
         decisions: {
           [action.interruptId]: action.decision,
         },
@@ -538,7 +465,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
 
       try {
         const endpoint = typeof options.approvalEndpoint === 'function'
-          ? options.approvalEndpoint(action.threadId)
+          ? options.approvalEndpoint(action.conversationId)
           : options.approvalEndpoint
 
         await resumeInterruptApi(validated.data, endpoint)
@@ -567,7 +494,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
       }
 
       const dto = {
-        threadId: action.threadId,
+        conversationId: action.conversationId,
         checkpointId: action.checkpointId,
         ...(action.asNode
           ? { asNode: action.asNode }
@@ -591,7 +518,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
 
       try {
         const endpoint = options.forkEndpoint
-          ? options.forkEndpoint(action.threadId)
+          ? options.forkEndpoint(action.conversationId)
           : undefined
 
         await forkCheckpointApi(validated.data, endpoint)
@@ -619,7 +546,7 @@ export function useAgentStream(options: AgentStreamOptions = {}) {
     reasoning,
     reasoningDurationMs,
     usage,
-    activeThreadId,
+    activeConversationId,
     isStreaming,
     error,
     stats,

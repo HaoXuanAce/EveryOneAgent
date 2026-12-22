@@ -2,10 +2,10 @@ import { registerAs } from '@nestjs/config'
 
 export interface RedisConfig {
   url: string
-  threadLockTtlMs: number
+  conversationLockTtlMs: number
 }
 
 export const redisConfig = registerAs('redis', (): RedisConfig => ({
   url: process.env.REDIS_URL!,
-  threadLockTtlMs: Number(process.env.THREAD_LOCK_TTL_MS),
+  conversationLockTtlMs: Number(process.env.CONVERSATION_LOCK_TTL_MS),
 }))

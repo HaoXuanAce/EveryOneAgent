@@ -16,7 +16,7 @@ import { DatabaseModule } from './infra/database'
 import { RedisModule } from './infra/redis'
 import { AuthModule } from './modules/auth'
 import { ChatModule } from './modules/chat'
-import { ThreadsModule } from './modules/threads'
+import { ConversationsModule } from './modules/conversations'
 
 @Module({
   imports: [
@@ -43,7 +43,7 @@ import { ThreadsModule } from './modules/threads'
     AiInfraModule,
     AgentModule,
     AuthModule,
-    ThreadsModule,
+    ConversationsModule,
     ChatModule,
   ],
   controllers: [],

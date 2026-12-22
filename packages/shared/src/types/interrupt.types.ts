@@ -141,7 +141,7 @@ export type InterruptResumeDecision
  */
 export interface ResumeInterrupt {
   /** 需要恢复的会话 ID */
-  threadId: string
+  conversationId: string
   /** 中断 ID 到用户决策的映射表：`{ [interruptId]: decision }` */
   decisions: Record<string, InterruptResumeDecision>
 }
@@ -149,7 +149,7 @@ export interface ResumeInterrupt {
 /** Time Travel 时空分叉请求体（从指定历史节点修改状态并重新执行） */
 export interface ForkCheckpoint {
   /** 目标会话 ID */
-  threadId: string
+  conversationId: string
   /** 作为分叉起点的历史 Checkpoint ID */
   checkpointId: string
   /** 指定以哪个节点的身份写入状态补丁（对应 `updateState` 的 `asNode`，可选） */

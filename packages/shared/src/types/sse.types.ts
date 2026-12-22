@@ -8,12 +8,28 @@ import type { CapabilitySource, TokenUsage } from './common.types.js'
 import type { InterruptPayload } from './interrupt.types.js'
 import type { CitationItem, UiBlockPayload } from './ui-block.types.js'
 
+/** 会话当前活跃运行任务元信息（用于刷新页面续传与断线重连） */
+export interface ActiveChatRun {
+  /** 本次 Agent 执行唯一运行 ID */
+  runId: string
+  /** 所属会话 ID */
+  conversationId: string
+  /** 本轮用户消息 ID */
+  userMessageId: string
+  /** 本轮助手回复消息 ID */
+  assistantMessageId: string
+  /** 当前运行状态 */
+  status: 'running' | 'completed' | 'failed' | 'stopped'
+  /** 启动时间戳（Unix 毫秒） */
+  startedAt: number
+}
+
 /** 所有 SSE 事件共享的基础字段 */
 export interface SseBaseEvent {
   /** 单调递增事件 ID（如 Redis Stream ID `"1700000000000-0"` 或序号 `"1"`），用于 `Last-Event-ID` 断线续传 */
   id: string
-  /** 所属会话唯一 ID（对应 LangGraph `configurable.thread_id`） */
-  threadId: string
+  /** 所属会话唯一 ID */
+  conversationId: string
   /** 事件产生的 Unix 毫秒时间戳 */
   timestamp?: number
 }
@@ -24,12 +40,12 @@ export interface SseMetaEvent extends SseBaseEvent {
   type: 'meta'
   /** 本次 Agent 执行的唯一运行 ID */
   runId: string
-  /** 本条 AI 回复消息的唯一 ID */
+  /** 本条用户消息在数据库中的唯一 ID */
+  userMessageId: string
+  /** 本条 AI 回复消息在数据库中的唯一 ID */
   messageId: string
   /** 全链路追踪请求 ID（对应 `x-request-id`，便于排查日志） */
   requestId?: string
-  /** 本次实际使用的模型标识（如 `gpt-4o`） */
-  modelId?: string
 }
 
 /** 2) 执行步骤与节点进度事件（如“检索知识库 → 分析资料 → 生成回答”） */
@@ -221,6 +237,6 @@ export function isSseEvent(value: unknown): value is SseEvent {
     typeof record.type === 'string'
     && SSE_EVENT_TYPE_SET.has(record.type)
     && typeof record.id === 'string'
-    && typeof record.threadId === 'string'
+    && typeof record.conversationId === 'string'
   )
 }

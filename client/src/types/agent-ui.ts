@@ -47,7 +47,7 @@ export interface RiskClauseUiBlock {
 export interface DualApprovalUiBlock {
   id: string
   kind: 'dual_approval'
-  threadId: string
+  conversationId: string
   interruptId: string
   payload: InterruptPayload
   submitting: boolean
@@ -59,7 +59,7 @@ export interface DualApprovalUiBlock {
 export interface TimeTravelUiBlock {
   id: string
   kind: 'time_travel'
-  threadId: string
+  conversationId: string
   checkpoints: CheckpointItem[]
   submittingCheckpointId?: string | null
   lastForkedCheckpointId?: string | null
@@ -79,14 +79,14 @@ export type UiActionEvent
   = | {
     type: 'approval_submit'
     blockId: string
-    threadId: string
+    conversationId: string
     interruptId: string
     decision: InterruptResumeDecision
   }
   | {
     type: 'fork_checkpoint'
     blockId: string
-    threadId: string
+    conversationId: string
     checkpointId: string
     asNode?: string
     patchValues?: Record<string, unknown>

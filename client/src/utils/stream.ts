@@ -54,7 +54,8 @@ export async function authFetch(
 
 export interface StreamSseOptions {
   url: string
-  body: unknown
+  method?: 'POST' | 'GET'
+  body?: unknown
   signal: AbortSignal
   lastEventId?: string
   requestId?: string
@@ -62,27 +63,33 @@ export interface StreamSseOptions {
 }
 
 /**
- * 生产级 Fetch POST SSE 流式客户端（严禁使用原生 EventSource）：
- * - 支持 POST JSON Body、Bearer 鉴权（自动无感刷新）、x-request-id 与 Last-Event-ID
+ * 生产级 Fetch SSE 流式客户端（严禁使用原生 EventSource）：
+ * - 支持 POST 发起新流与 GET 断线续传，自动注入 Bearer 鉴权（无感刷新）、x-request-id 与 Last-Event-ID
  * - 支持 AbortController 随时停止生成
  * - 跨分片安全解析 SSE 帧，finally 严格释放 ReadableStream reader
  */
 export async function streamSseRequest(options: StreamSseOptions): Promise<void> {
+  const method = options.method ?? 'POST'
   const requestId = options.requestId ?? createRequestId()
   const headers = new Headers({
-    'Content-Type': 'application/json',
-    'Accept': 'text/event-stream',
+    Accept: 'text/event-stream',
     [REQUEST_ID_HEADER]: requestId,
   })
+
+  if (options.body !== undefined) {
+    headers.set('Content-Type', 'application/json')
+  }
 
   if (options.lastEventId) {
     headers.set(LAST_EVENT_ID_HEADER, options.lastEventId)
   }
 
   const response = await authFetch(options.url, {
-    method: 'POST',
+    method,
     headers,
-    body: JSON.stringify(options.body),
+    body: options.body !== undefined
+      ? JSON.stringify(options.body)
+      : undefined,
     signal: options.signal,
     requestId,
   })
@@ -134,13 +141,13 @@ export async function streamSseRequest(options: StreamSseOptions): Promise<void>
       }
 
       buffer += decoder.decode(value, { stream: true })
+      const events = buffer.split(/\r?\n\r?\n/)
+      buffer = events.pop() ?? ''
 
-      let boundaryIdx = buffer.indexOf('\n\n')
-      while (boundaryIdx !== -1) {
-        const block = buffer.slice(0, boundaryIdx)
-        buffer = buffer.slice(boundaryIdx + 2)
-        dispatchRawBlock(block)
-        boundaryIdx = buffer.indexOf('\n\n')
+      for (const block of events) {
+        if (block.trim()) {
+          dispatchRawBlock(block)
+        }
       }
     }
 

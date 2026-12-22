@@ -12,7 +12,7 @@ import { UserEntity } from '../../users/entities/user.entity'
 
 @Entity('conversations')
 @Index('idx_conversations_user_updated', ['userId', 'pinned', 'updatedAt'])
-export class ThreadEntity {
+export class ConversationEntity {
   @PrimaryColumn({ type: 'text' })
   id!: string
 

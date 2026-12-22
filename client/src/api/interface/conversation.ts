@@ -18,3 +18,7 @@ export interface DeleteConversationResult {
 export interface UpdateFeedbackResult {
   updated: true
 }
+
+export interface TruncateMessagesResult {
+  deletedCount: number
+}

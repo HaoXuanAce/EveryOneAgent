@@ -7,9 +7,9 @@
       type="button"
       class="absolute top-4 right-4 flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       aria-label="切换主题"
-      @click="chatStore.toggleTheme()"
+      @click="uiStore.toggleTheme()"
     >
-      <SunIcon v-if="chatStore.theme === 'dark'" class="size-5" />
+      <SunIcon v-if="uiStore.theme === 'dark'" class="size-5" />
       <MoonIcon v-else class="size-5" />
     </button>
 
@@ -48,9 +48,9 @@
 <script setup lang="ts">
 import { MoonIcon, SunIcon } from '@lucide/vue'
 import { ref } from 'vue'
-import { useChatStore } from '@/stores/chat'
+import { useUiStore } from '@/stores/ui'
 import AuthForm from './components/AuthForm.vue'
 
-const chatStore = useChatStore()
+const uiStore = useUiStore()
 const mode = ref<'login' | 'register'>('login')
 </script>

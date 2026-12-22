@@ -76,10 +76,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useChatStream } from '@/hooks/useChatStream'
 import { useChatStore } from '@/stores/chat'
 
 const open = defineModel<boolean>('open', { default: false })
 const chatStore = useChatStore()
+const { selectAndResumeConversation } = useChatStream()
 const query = ref('')
 
 watch(open, (val) => {
@@ -102,7 +104,7 @@ const filtered = computed(() => {
 })
 
 function handleSelect(id: string) {
-  chatStore.selectConversation(id)
+  void selectAndResumeConversation(id)
   open.value = false
 }
 

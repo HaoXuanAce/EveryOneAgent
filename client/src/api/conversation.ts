@@ -3,6 +3,7 @@ import type {
   ConversationSummary,
   DeleteConversationResult,
   ListConversationsQuery,
+  TruncateMessagesResult,
   UpdateConversation,
   UpdateFeedbackResult,
   UpdateMessageFeedback,
@@ -40,5 +41,14 @@ export function updateMessageFeedback(
   return request.patch<UpdateFeedbackResult>(
     `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/feedback`,
     data,
+  )
+}
+
+export function truncateConversationMessages(
+  conversationId: string,
+  messageId: string,
+) {
+  return request.delete<TruncateMessagesResult>(
+    `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}/truncate`,
   )
 }

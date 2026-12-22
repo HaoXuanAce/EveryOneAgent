@@ -6,9 +6,9 @@ import {
 import { z } from 'zod'
 import { createZodDto } from '../../../common'
 
-export class UpdateThreadRequestDto extends createZodDto(UpdateConversationSchema) {}
+export class UpdateConversationRequestDto extends createZodDto(UpdateConversationSchema) {}
 
-export class ListThreadsQueryDto extends createZodDto(
+export class ListConversationsQueryDto extends createZodDto(
   ListConversationsQuerySchema,
 ) {}
 

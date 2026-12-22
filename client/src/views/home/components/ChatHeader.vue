@@ -8,9 +8,9 @@
           <button
             type="button"
             class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            :class="chatStore.sidebarOpen ? 'md:hidden' : 'flex'"
+            :class="uiStore.sidebarOpen ? 'md:hidden' : 'flex'"
             aria-label="展开侧边栏"
-            @click="chatStore.toggleSidebar()"
+            @click="uiStore.toggleSidebar()"
           >
             <PanelLeftOpenIcon class="size-5" />
           </button>
@@ -20,7 +20,7 @@
         </TooltipContent>
       </Tooltip>
 
-      <Tooltip v-if="!chatStore.sidebarOpen">
+      <Tooltip v-if="!uiStore.sidebarOpen">
         <TooltipTrigger as-child>
           <button
             type="button"
@@ -49,14 +49,14 @@
             type="button"
             class="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label="切换深色/浅色主题"
-            @click="chatStore.toggleTheme()"
+            @click="uiStore.toggleTheme()"
           >
-            <SunIcon v-if="chatStore.theme === 'dark'" class="size-5" />
+            <SunIcon v-if="uiStore.theme === 'dark'" class="size-5" />
             <MoonIcon v-else class="size-5" />
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          {{ chatStore.theme === 'dark' ? '切换浅色模式' : '切换深色模式' }}
+          {{ uiStore.theme === 'dark' ? '切换浅色模式' : '切换深色模式' }}
         </TooltipContent>
       </Tooltip>
 
@@ -74,6 +74,8 @@ import { MoonIcon, PanelLeftOpenIcon, SparklesIcon, SquarePenIcon, SunIcon } fro
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useChatStore } from '@/stores/chat'
+import { useUiStore } from '@/stores/ui'
 
 const chatStore = useChatStore()
+const uiStore = useUiStore()
 </script>

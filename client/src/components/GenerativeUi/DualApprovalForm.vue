@@ -291,7 +291,7 @@ import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps<{
   blockId: string
-  threadId: string
+  conversationId: string
   interruptId: string
   payload: InterruptPayload
   submitting: boolean
@@ -385,7 +385,7 @@ function submitChoice() {
   emit('action', {
     type: 'approval_submit',
     blockId: props.blockId,
-    threadId: props.threadId,
+    conversationId: props.conversationId,
     interruptId: props.interruptId,
     decision: {
       action: 'select',
@@ -440,7 +440,7 @@ function submitDecision() {
   emit('action', {
     type: 'approval_submit',
     blockId: props.blockId,
-    threadId: props.threadId,
+    conversationId: props.conversationId,
     interruptId: props.interruptId,
     decision,
   })

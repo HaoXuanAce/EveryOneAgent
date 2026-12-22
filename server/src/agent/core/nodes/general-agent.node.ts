@@ -3,7 +3,7 @@ import type { LlmFactoryService } from '../../../infra/ai'
 import type { MasterContext } from '../state/master.state'
 import { SystemMessage } from '@langchain/core/messages'
 import { buildGeneralAgentPrompt } from '../../prompts/general-agent.prompt'
-import { trimMessagesAtomically } from '../state/context-trimmer.util'
+import { trimContextMessages } from '../state/context-trimmer.util'
 
 export function createGeneralAgentNode(llmFactory: LlmFactoryService) {
   return async (
@@ -20,7 +20,7 @@ export function createGeneralAgentNode(llmFactory: LlmFactoryService) {
       userRole,
     })
 
-    const trimmedHistory = trimMessagesAtomically(
+    const trimmedHistory = await trimContextMessages(
       state.messages,
       llmFactory.maxInputTokens,
     )

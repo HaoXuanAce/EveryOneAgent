@@ -12,10 +12,21 @@
         <template v-if="chatStore.activeConversation">
           <ChatMessageList
             :messages="chatStore.activeConversation.messages"
-            :is-streaming="chatStore.isStreaming"
+            :is-streaming="isStreaming"
           />
 
           <div class="shrink-0 bg-background px-4 pt-1 pb-3">
+            <!-- 断线指数退避重连状态提示 -->
+            <div
+              v-if="activeReconnectState"
+              class="mx-auto mb-2 flex w-full max-w-3xl items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+            >
+              <LoaderCircleIcon class="size-3.5 animate-spin" />
+              <span>
+                网络波动，正在重连 {{ activeReconnectState.attempt }}/{{ activeReconnectState.maxAttempts }}…
+              </span>
+            </div>
+
             <ChatComposer @send="handleSend" />
             <p class="mt-2 text-center text-xs text-muted-foreground">
               EveryOneAgent 可能会犯错，请核查重要信息。
@@ -35,12 +46,15 @@
 
 <script setup lang="ts">
 import type { ChatAttachment } from '@/types/chat'
+import { LoaderCircleIcon } from '@lucide/vue'
 import { breakpointsTailwind, useBreakpoints, useEventListener } from '@vueuse/core'
-import { onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useChatStream } from '@/hooks/useChatStream'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useUiStore } from '@/stores/ui'
 import ChatComposer from './components/ChatComposer.vue'
 import ChatHeader from './components/ChatHeader.vue'
 import ChatMessageList from './components/ChatMessageList.vue'
@@ -50,6 +64,14 @@ import ChatWelcome from './components/ChatWelcome.vue'
 
 const authStore = useAuthStore()
 const chatStore = useChatStore()
+const uiStore = useUiStore()
+const {
+  isStreaming,
+  activeReconnectState,
+  sendMessage,
+  selectAndResumeConversation,
+  detachAllStreams,
+} = useChatStream()
 const route = useRoute()
 const router = useRouter()
 
@@ -57,7 +79,7 @@ const searchOpen = ref(false)
 const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 
 function handleSend(content: string, attachments: ChatAttachment[]) {
-  chatStore.sendMessage(content, attachments)
+  sendMessage(content, attachments)
 }
 
 // 绑定全局 Cmd/Ctrl + K 搜索快捷键，组件卸载时自动清理
@@ -76,7 +98,7 @@ watch(
       if (chatStore.activeConversationId !== id) {
         const exists = chatStore.conversations.some(c => c.id === id)
         if (exists) {
-          void chatStore.selectConversation(id)
+          void selectAndResumeConversation(id)
         }
       }
     }
@@ -102,7 +124,7 @@ watch(
 
 onMounted(async () => {
   if (isMobile.value) {
-    chatStore.setSidebarOpen(false)
+    uiStore.setSidebarOpen(false)
   }
 
   if (authStore.isAuthenticated) {
@@ -115,12 +137,17 @@ onMounted(async () => {
     if (typeof routeId === 'string' && routeId) {
       const exists = chatStore.conversations.some(c => c.id === routeId)
       if (exists) {
-        await chatStore.selectConversation(routeId)
+        await selectAndResumeConversation(routeId)
       }
       else {
         router.replace('/')
       }
     }
   }
+})
+
+onBeforeUnmount(() => {
+  // 页面卸载仅断开前端订阅，不中止服务端后台生成任务
+  detachAllStreams()
 })
 </script>

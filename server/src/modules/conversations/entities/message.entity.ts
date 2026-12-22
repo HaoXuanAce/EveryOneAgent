@@ -8,7 +8,7 @@ import {
   ManyToOne,
   PrimaryColumn,
 } from 'typeorm'
-import { ThreadEntity } from './thread.entity'
+import { ConversationEntity } from './conversation.entity'
 
 @Entity('messages')
 @Index('idx_messages_conversation_created', ['conversationId', 'createdAt'])
@@ -19,9 +19,9 @@ export class MessageEntity {
   @Column({ name: 'conversation_id', type: 'text' })
   conversationId!: string
 
-  @ManyToOne(() => ThreadEntity, { onDelete: 'CASCADE' })
+  @ManyToOne(() => ConversationEntity, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'conversation_id' })
-  thread!: ThreadEntity
+  conversation!: ConversationEntity
 
   @Column({ type: 'text' })
   role!: 'user' | 'assistant' | 'system'

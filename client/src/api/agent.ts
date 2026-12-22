@@ -6,6 +6,6 @@ export function resumeInterruptApi(data: ResumeInterrupt, endpoint = '/approvals
 }
 
 export function forkCheckpointApi(data: ForkCheckpoint, endpoint?: string) {
-  const url = endpoint ?? `/threads/${encodeURIComponent(data.threadId)}/fork`
+  const url = endpoint ?? `/conversations/${encodeURIComponent(data.conversationId)}/fork`
   return request.post<unknown>(url, data)
 }

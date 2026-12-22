@@ -7,9 +7,9 @@
     leave-to-class="opacity-0"
   >
     <div
-      v-if="chatStore.sidebarOpen"
+      v-if="uiStore.sidebarOpen"
       class="fixed inset-0 z-30 bg-black/40 md:hidden"
-      @click="chatStore.setSidebarOpen(false)"
+      @click="uiStore.setSidebarOpen(false)"
     />
   </Transition>
 
@@ -17,7 +17,7 @@
   <aside
     class="fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all duration-200 ease-out md:static"
     :class="
-      chatStore.sidebarOpen
+      uiStore.sidebarOpen
         ? 'translate-x-0 md:w-64'
         : '-translate-x-full md:w-0 md:translate-x-0 md:overflow-hidden'
     "
@@ -52,7 +52,7 @@
               type="button"
               class="flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
               aria-label="收起侧边栏"
-              @click="chatStore.toggleSidebar()"
+              @click="uiStore.toggleSidebar()"
             >
               <PanelLeftCloseIcon class="size-5" />
             </button>
@@ -127,6 +127,15 @@
 
               <!-- Conversation Title -->
               <template v-else>
+                <LoaderCircleIcon
+                  v-if="isConversationStreaming(conv.id)"
+                  class="mr-1.5 size-3.5 shrink-0 animate-spin text-primary"
+                />
+                <span
+                  v-else-if="hasUnreadCompletion(conv.id)"
+                  class="mr-1.5 size-2 shrink-0 rounded-full bg-emerald-500"
+                  title="后台回复已完成"
+                />
                 <span class="flex-1 truncate pr-6">{{ conv.title }}</span>
 
                 <!-- Hover Actions Dropdown -->
@@ -161,7 +170,7 @@
                     <DropdownMenuSeparator class="my-1" />
                     <DropdownMenuItem
                       class="cursor-pointer gap-2 rounded-lg text-sm text-destructive focus:text-destructive"
-                      @click.stop="chatStore.deleteConversation(conv.id)"
+                      @click.stop="handleDelete(conv.id)"
                     >
                       <Trash2Icon class="size-3.5" />
                       <span>删除</span>
@@ -225,6 +234,7 @@
 import type { ChatConversation } from '@/types/chat'
 import {
   EllipsisIcon,
+  LoaderCircleIcon,
   LogOutIcon,
   PanelLeftCloseIcon,
   PencilIcon,
@@ -246,8 +256,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useChatStream } from '@/hooks/useChatStream'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useUiStore } from '@/stores/ui'
 
 const emit = defineEmits<{
   openSearch: []
@@ -256,6 +268,14 @@ const emit = defineEmits<{
 const router = useRouter()
 const authStore = useAuthStore()
 const chatStore = useChatStore()
+const uiStore = useUiStore()
+const {
+  isConversationStreaming,
+  hasUnreadCompletion,
+  selectAndResumeConversation,
+  stopGeneration,
+  stopAllGenerations,
+} = useChatStream()
 const isMobile = useBreakpoints(breakpointsTailwind).smaller('md')
 
 const userInitials = computed(() => {
@@ -264,9 +284,15 @@ const userInitials = computed(() => {
 })
 
 async function handleLogout() {
+  stopAllGenerations()
   chatStore.resetWorkspace()
   await authStore.logout()
   await router.replace('/login')
+}
+
+function handleDelete(id: string) {
+  stopGeneration(id)
+  void chatStore.deleteConversation(id)
 }
 
 const editingId = ref<string | null>(null)
@@ -351,16 +377,16 @@ function handleSelect(id: string) {
   if (editingId.value === id) {
     return
   }
-  chatStore.selectConversation(id)
+  void selectAndResumeConversation(id)
   if (isMobile.value) {
-    chatStore.setSidebarOpen(false)
+    uiStore.setSidebarOpen(false)
   }
 }
 
 function handleNewChat() {
   chatStore.startNewChat()
   if (isMobile.value) {
-    chatStore.setSidebarOpen(false)
+    uiStore.setSidebarOpen(false)
   }
 }
 </script>

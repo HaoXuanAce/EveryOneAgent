@@ -8,7 +8,7 @@ export const ErrorCode = {
   FORBIDDEN: 40300,
   NOT_FOUND: 40400,
   CONFLICT: 40900,
-  THREAD_LOCKED: 40901,
+  CONVERSATION_LOCKED: 40901,
   TOO_MANY_REQUESTS: 42900,
 
   // 5xxxx: Server / Infrastructure / Agent errors

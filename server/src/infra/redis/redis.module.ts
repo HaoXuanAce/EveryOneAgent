@@ -1,10 +1,11 @@
 import { Global, Module } from '@nestjs/common'
+import { ChatRunStreamService } from './chat-run-stream.service'
+import { ConversationLockService } from './conversation-lock.service'
 import { RedisService } from './redis.service'
-import { ThreadLockService } from './thread-lock.service'
 
 @Global()
 @Module({
-  providers: [RedisService, ThreadLockService],
-  exports: [RedisService, ThreadLockService],
+  providers: [RedisService, ConversationLockService, ChatRunStreamService],
+  exports: [RedisService, ConversationLockService, ChatRunStreamService],
 })
 export class RedisModule {}

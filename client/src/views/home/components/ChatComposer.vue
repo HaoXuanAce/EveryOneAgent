@@ -65,13 +65,13 @@
 
         <!-- Send / Stop Button -->
         <div class="flex items-center">
-          <Tooltip v-if="chatStore.isStreaming">
+          <Tooltip v-if="isStreaming">
             <TooltipTrigger as-child>
               <button
                 type="button"
                 class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-85"
                 aria-label="停止生成"
-                @click="chatStore.stopGeneration()"
+                @click="stopGeneration()"
               >
                 <SquareIcon class="size-3.5 fill-current" />
               </button>
@@ -114,7 +114,7 @@ import { ArrowUpIcon, FileTextIcon, PlusIcon, SquareIcon, XIcon } from '@lucide/
 import { useTextareaAutosize } from '@vueuse/core'
 import { computed, ref } from 'vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useChatStore } from '@/stores/chat'
+import { useChatStream } from '@/hooks/useChatStream'
 
 const props = withDefaults(
   defineProps<{
@@ -134,7 +134,7 @@ const emit = defineEmits<{
   'send': [content: string, attachments: ChatAttachment[]]
 }>()
 
-const chatStore = useChatStore()
+const { isStreaming, stopGeneration } = useChatStream()
 const internalText = ref('')
 const attachments = ref<ChatAttachment[]>([])
 const fileInputRef = ref<HTMLInputElement | null>(null)
@@ -158,7 +158,7 @@ const text = computed({
 const { textarea: textareaRef } = useTextareaAutosize({ input: text })
 
 const canSend = computed(() => {
-  return (text.value.trim().length > 0 || attachments.value.length > 0) && !chatStore.isStreaming
+  return (text.value.trim().length > 0 || attachments.value.length > 0) && !isStreaming.value
 })
 
 function handleKeydown(e: KeyboardEvent) {
@@ -169,7 +169,7 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 function handleSubmit() {
-  if (chatStore.isStreaming) {
+  if (isStreaming.value) {
     return
   }
   const content = text.value.trim()

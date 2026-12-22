@@ -22,15 +22,15 @@ else
 end
 `
 
-export interface ThreadLockHandle {
+export interface ConversationLockHandle {
   readonly key: string
   readonly token: string
   release: () => Promise<void>
 }
 
 @Injectable()
-export class ThreadLockService {
-  private readonly logger = new Logger(ThreadLockService.name)
+export class ConversationLockService {
+  private readonly logger = new Logger(ConversationLockService.name)
   private readonly defaultTtlMs: number
 
   constructor(
@@ -38,11 +38,11 @@ export class ThreadLockService {
     configService: ConfigService,
   ) {
     const config = configService.getOrThrow<RedisConfig>('redis')
-    this.defaultTtlMs = config.threadLockTtlMs
+    this.defaultTtlMs = config.conversationLockTtlMs
   }
 
-  async acquire(threadId: string, ttlMs = this.defaultTtlMs): Promise<ThreadLockHandle> {
-    const key = `lock:thread:${threadId}`
+  async acquire(conversationId: string, ttlMs = this.defaultTtlMs): Promise<ConversationLockHandle> {
+    const key = `lock:conversation:${conversationId}`
     const token = randomUUID()
 
     const acquired = await this.redisService.client.set(
@@ -55,7 +55,7 @@ export class ThreadLockService {
 
     if (acquired !== 'OK') {
       throw new BusinessException({
-        code: ErrorCode.THREAD_LOCKED,
+        code: ErrorCode.CONVERSATION_LOCKED,
         message: '当前会话正在生成回复，请等待完成或先停止生成',
         httpStatus: HttpStatus.CONFLICT,
       })

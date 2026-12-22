@@ -17,6 +17,7 @@ export type {
   ToolApprovalInterruptPayload,
 } from './interrupt.types.js'
 export {
+  type ActiveChatRun,
   isSseEvent,
   SSE_EVENT_TYPES,
   type SseBaseEvent,

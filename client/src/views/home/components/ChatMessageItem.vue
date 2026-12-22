@@ -82,7 +82,7 @@
           <TooltipTrigger as-child>
             <button
               type="button"
-              :disabled="chatStore.isStreaming"
+              :disabled="isStreaming"
               class="flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="编辑消息"
               @click="startEdit"
@@ -139,18 +139,12 @@
       </div>
     </div>
 
-    <!-- Main Markdown Content (Incremental Block Rendering) -->
-    <div
-      v-if="renderedBlocks.length > 0"
-      class="prose max-w-none break-words prose-neutral dark:prose-invert"
-      @click="handleMarkdownClick"
-    >
-      <div
-        v-for="block in renderedBlocks"
-        :key="block.key"
-        v-html="block.html"
-      />
-    </div>
+    <!-- 正文增量 Markdown 渲染（支持 v-memo 防闪烁、代码高亮与 Mermaid 拓扑图） -->
+    <StreamMarkdown
+      v-if="message.content"
+      :content="message.content"
+      :streaming="Boolean(message.isStreaming)"
+    />
 
     <!-- Initial Streaming Pulse Indicator -->
     <div
@@ -224,10 +218,10 @@
         <TooltipTrigger as-child>
           <button
             type="button"
-            :disabled="chatStore.isStreaming"
+            :disabled="isStreaming"
             class="flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="重新生成"
-            @click="chatStore.regenerateMessage(message.id)"
+            @click="regenerateMessage(message.id)"
           >
             <RotateCcwIcon class="size-4" />
           </button>
@@ -257,9 +251,10 @@ import {
 } from '@lucide/vue'
 import { useClipboard } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
+import StreamMarkdown from '@/components/StreamMarkdown/StreamMarkdown.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useChatStream } from '@/hooks/useChatStream'
 import { useChatStore } from '@/stores/chat'
-import { renderMarkdownBlocks } from '@/utils/markdown'
 
 const props = defineProps<{
   message: ChatMessage
@@ -267,6 +262,7 @@ const props = defineProps<{
 }>()
 
 const chatStore = useChatStore()
+const { isStreaming, regenerateMessage, editUserMessageAndResend } = useChatStream()
 
 const { copy, copied } = useClipboard({ copiedDuring: 1800 })
 const isEditing = ref(false)
@@ -292,8 +288,6 @@ watch(
   { immediate: true },
 )
 
-const renderedBlocks = computed(() => renderMarkdownBlocks(props.message.content))
-
 const reasoningLabel = computed(() => {
   if (props.message.isStreaming && !props.message.content) {
     return '正在思考…'
@@ -308,22 +302,6 @@ const reasoningLabel = computed(() => {
 
 function copyMessage() {
   void copy(props.message.content)
-}
-
-async function handleMarkdownClick(e: MouseEvent) {
-  const target = e.target as HTMLElement | null
-  const btn = target?.closest<HTMLButtonElement>('button[data-copy-code]')
-  if (!btn) {
-    return
-  }
-
-  const raw = decodeURIComponent(btn.dataset.copyCode || '')
-  await copy(raw)
-  const original = btn.textContent
-  btn.textContent = '已复制'
-  setTimeout(() => {
-    btn.textContent = original || '复制代码'
-  }, 1600)
 }
 
 function startEdit() {
@@ -344,6 +322,6 @@ function submitEdit() {
     return
   }
   isEditing.value = false
-  chatStore.editUserMessageAndResend(props.message.id, next)
+  editUserMessageAndResend(props.message.id, next)
 }
 </script>
