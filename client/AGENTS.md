@@ -18,7 +18,7 @@
 ## 基础约束
 
 - **共享契约优先**：DTO、Zod Schema、SSE 事件、错误码、请求头优先从 `@everyone-agent/shared` 导入，不重复定义。
-- **SSE 流式请求**：统一走 `fetch` + `ReadableStream` + `AbortController`（`src/utils/stream.ts` 或 `src/hooks/useAgentStream.ts`），禁止使用原生 `EventSource`。
+- **SSE 流式请求**：统一走 `fetch` + `ReadableStream` + `AbortController`（底层 `src/utils/stream.ts` + 业务 `src/hooks/useChatStream.ts`），禁止使用原生 `EventSource`。
 - **UI 基础组件**：`src/components/ui/` 为 shadcn-vue 组件，默认不直接修改其源码，业务扩展在外层封装。
 - **路径别名**：跨目录引用统一使用 `@/`（指向 `src/`）。
 - **禁止多余兜底**：路径、配置、类型均为明确值，禁止写多余的 `||` / `??` 兜底、路径规范化猜测或过度判空/存在性校验；缺值或异常直接暴露。

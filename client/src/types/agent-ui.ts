@@ -74,7 +74,7 @@ export type UiBlock
     | DualApprovalUiBlock
     | TimeTravelUiBlock
 
-/** 卡片向上层抛出的交互动作（卡片组件内部零网络请求，统一由 useAgentStream 闭环处理） */
+/** 卡片向上层抛出的交互动作（卡片组件内部零网络请求，统一由流式 Hook 闭环处理） */
 export type UiActionEvent
   = | {
     type: 'approval_submit'

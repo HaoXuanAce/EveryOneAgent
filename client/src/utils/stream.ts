@@ -1,58 +1,9 @@
 import type { ApiErrorResponse, SseEvent } from '@everyone-agent/shared'
 import { LAST_EVENT_ID_HEADER, REQUEST_ID_HEADER } from '@everyone-agent/shared'
 import { useAuthStore } from '@/stores/auth'
-import { ApiRequestError } from './request'
+import { ApiRequestError } from './error'
 
-export function createRequestId(): string {
-  return crypto.randomUUID()
-}
-
-export interface AuthFetchOptions extends RequestInit {
-  requestId?: string
-}
-
-/**
- * SSE 专用鉴权 Fetch 封装（Axios 浏览器端不支持 fetch ReadableStream 流式消费）：
- * - 自动注入 x-request-id 与 Bearer Access Token
- * - 遇到 401 时并发无感刷新双 Token 并自动重试一次
- */
-export async function authFetch(
-  input: string,
-  options: AuthFetchOptions = {},
-): Promise<Response> {
-  const { requestId = createRequestId(), ...init } = options
-  const authStore = useAuthStore()
-
-  const buildHeaders = (token?: string | null): Headers => {
-    const headers = new Headers(init.headers)
-    if (!headers.has(REQUEST_ID_HEADER)) {
-      headers.set(REQUEST_ID_HEADER, requestId)
-    }
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`)
-    }
-    return headers
-  }
-
-  let response = await fetch(input, {
-    ...init,
-    headers: buildHeaders(authStore.accessToken),
-  })
-
-  if (response.status === 401 && authStore.refreshToken) {
-    const refreshed = await authStore.refreshTokens()
-    if (refreshed && authStore.accessToken) {
-      response = await fetch(input, {
-        ...init,
-        headers: buildHeaders(authStore.accessToken),
-      })
-    }
-  }
-
-  return response
-}
-
-export interface StreamSseOptions {
+interface StreamSseOptions {
   url: string
   method?: 'POST' | 'GET'
   body?: unknown
@@ -63,36 +14,56 @@ export interface StreamSseOptions {
 }
 
 /**
- * 生产级 Fetch SSE 流式客户端（严禁使用原生 EventSource）：
- * - 支持 POST 发起新流与 GET 断线续传，自动注入 Bearer 鉴权（无感刷新）、x-request-id 与 Last-Event-ID
- * - 支持 AbortController 随时停止生成
+ * 唯一底层 SSE 流式请求封装：
+ * - 支持 POST 发起新流与 GET 断线续传，自动注入 Bearer Token、x-request-id 与 Last-Event-ID
+ * - 遇到 401 时并发无感刷新双 Token 并自动重试一次
  * - 跨分片安全解析 SSE 帧，finally 严格释放 ReadableStream reader
  */
 export async function streamSseRequest(options: StreamSseOptions): Promise<void> {
   const method = options.method ?? 'POST'
-  const requestId = options.requestId ?? createRequestId()
-  const headers = new Headers({
-    Accept: 'text/event-stream',
-    [REQUEST_ID_HEADER]: requestId,
-  })
+  const requestId = options.requestId ?? crypto.randomUUID()
+  const authStore = useAuthStore()
 
-  if (options.body !== undefined) {
-    headers.set('Content-Type', 'application/json')
+  const buildHeaders = (): Headers => {
+    const headers = new Headers({
+      Accept: 'text/event-stream',
+      [REQUEST_ID_HEADER]: requestId,
+    })
+    if (options.body !== undefined) {
+      headers.set('Content-Type', 'application/json')
+    }
+    if (options.lastEventId) {
+      headers.set(LAST_EVENT_ID_HEADER, options.lastEventId)
+    }
+    if (authStore.accessToken) {
+      headers.set('Authorization', `Bearer ${authStore.accessToken}`)
+    }
+    return headers
   }
 
-  if (options.lastEventId) {
-    headers.set(LAST_EVENT_ID_HEADER, options.lastEventId)
-  }
+  const body = options.body !== undefined
+    ? JSON.stringify(options.body)
+    : undefined
 
-  const response = await authFetch(options.url, {
+  let response = await fetch(options.url, {
     method,
-    headers,
-    body: options.body !== undefined
-      ? JSON.stringify(options.body)
-      : undefined,
+    headers: buildHeaders(),
+    body,
     signal: options.signal,
-    requestId,
   })
+
+  // Access Token 过期时自动无感刷新并重试一次
+  if (response.status === 401 && authStore.refreshToken) {
+    const refreshed = await authStore.refreshTokens()
+    if (refreshed && authStore.accessToken) {
+      response = await fetch(options.url, {
+        method,
+        headers: buildHeaders(),
+        body,
+        signal: options.signal,
+      })
+    }
+  }
 
   if (!response.ok) {
     const errPayload = (await response.json()) as ApiErrorResponse
@@ -160,7 +131,7 @@ export async function streamSseRequest(options: StreamSseOptions): Promise<void>
       await reader.cancel()
     }
     catch {
-      // ignore cancel errors on already-closed stream
+      // 流已自然关闭时忽略 cancel 异常
     }
     reader.releaseLock()
   }
